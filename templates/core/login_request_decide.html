@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Login request for {{ lr.employee }}</h1>
+<div class="card mb-3"><div class="card-body small">
+  <div><strong>Requested by:</strong> {{ lr.requested_by }} on {{ lr.created_at|date:"SHORT_DATETIME_FORMAT" }}</div>
+  <div><strong>Roles asked for:</strong> {{ lr.role_labels|join:", " }}</div>
+  <div><strong>Employee:</strong> {{ lr.employee.designation }} · {{ lr.employee.phone }} · {{ lr.employee.email }}</div>
+  {% if lr.note %}<div><strong>Note:</strong> {{ lr.note|linebreaksbr }}</div>{% endif %}
+  {% if not pending %}{% with ap=lr.approval %}
+  <div class="mt-2"><strong>{{ lr.get_status_display }}</strong> by {{ ap.by }} on {{ ap.at|date:"SHORT_DATETIME_FORMAT" }}{% if ap.comment %}: {{ ap.comment }}{% endif %}</div>
+  {% endwith %}{% endif %}
+</div></div>
+{% if pending %}
+<div class="row g-3">
+  <div class="col-md-7"><div class="card"><div class="card-body">
+    <h2 class="h6">Approve</h2>
+    <form method="post">{% include "core/_form.html" with form=approve %}<input type="hidden" name="action" value="approve">
+      <button class="btn btn-success">Approve and create login</button></form>
+  </div></div></div>
+  <div class="col-md-5"><div class="card"><div class="card-body">
+    <h2 class="h6">Reject</h2>
+    <form method="post">{% include "core/_form.html" with form=reject %}<input type="hidden" name="action" value="reject">
+      <button class="btn btn-outline-danger">Reject</button></form>
+  </div></div></div>
+</div>
+{% endif %}
+<a class="btn btn-link mt-2" href="{% url 'login_request_list' %}">Back</a>
+{% endblock %}

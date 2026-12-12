@@ -1,0 +1,7 @@
+<div class="d-flex flex-wrap gap-2 mb-2">
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'tender_list' %}?status=in_review">Review queue ({{ d.review|length }})</a>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'vault_list' %}">Document vault</a>
+  {% if d.expiring %}<a class="btn btn-sm btn-outline-danger" href="{% url 'vault_list' %}?expiring=1">{{ d.expiring }} expiring</a>{% endif %}
+</div>
+{% for t in d.review %}<a class="row-link" href="{{ t.get_absolute_url }}"><span class="row-title text-truncate">{{ t.title }}</span>{% status t.status t.get_status_display %}</a>{% endfor %}
+{% for t in d.filing %}<a class="row-link" href="{{ t.get_absolute_url }}#filing"><span class="row-title text-truncate">{{ t.title }}</span>{% status t.status t.get_status_display %}</a>{% endfor %}

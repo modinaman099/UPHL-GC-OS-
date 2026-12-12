@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Transactions</h1><p class="page-sub">{{ rows|length }} transaction(s) · <span class="money">{{ total_in|inr }}</span> in · <span class="money">{{ total_out|inr }}</span> out</p></div></div>
+<div class="kpi-grid mb-3">
+  <div class="kpi"><div class="kpi-label">Money in</div><div class="kpi-value money">{{ total_in|inr_short }}</div><div class="kpi-sub money">{{ total_in|inr }}</div></div>
+  <div class="kpi"><div class="kpi-label">Money out</div><div class="kpi-value money">{{ total_out|inr_short }}</div><div class="kpi-sub money">{{ total_out|inr }}</div></div>
+</div>
+<div class="filter-card">
+<form class="filters" onchange="this.requestSubmit()">
+  <div><label class="fl" for="f-from">From</label><input class="form-control" id="f-from" type="date" name="date_from" value="{{ g.date_from }}"></div>
+  <div><label class="fl" for="f-to">To</label><input class="form-control" id="f-to" type="date" name="date_to" value="{{ g.date_to }}"></div>
+  <div><label class="fl" for="f-project">Project</label><select class="form-select" id="f-project" name="project"><option value="">All projects</option>{% for pr in projects %}<option value="{{ pr.pk }}" {% if g.project == pr.pk|stringformat:"s" %}selected{% endif %}>{{ pr }}</option>{% endfor %}</select></div>
+  <button class="visually-hidden">Filter</button>
+</form>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Date</th><th>Project</th><th>Party</th><th>For</th><th>Mode / ref</th><th class="text-end">In</th><th class="text-end">Out</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td class="text-nowrap">{{ r.date|date }}</td><td class="text-nowrap">{{ r.project.code }}</td><td>{{ r.party }}</td><td><a class="cell-main" href="{{ r.url }}">{{ r.what }}</a></td>
+    <td class="small">{{ r.mode }} {{ r.ref }}</td><td class="text-end money text-success">{{ r.in|inr }}</td><td class="text-end money">{{ r.out|inr }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">No transactions.</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+{% endblock %}

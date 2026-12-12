@@ -1,0 +1,3 @@
+{% if files %}<div class="gallery">{% for f in files %}{% with v=f.latest %}
+<a href="{{ f.get_absolute_url }}" title="{{ f.name }}">{% if f.kind == "image" %}<img src="{% url 'version_open' v.pk %}" alt="{{ f.name }}" loading="lazy">{% else %}<div class="h-100 d-grid" style="place-items:center"><i class="bi bi-play-circle fs-1 text-muted" aria-hidden="true"></i><span class="visually-hidden">{{ f.name }}</span></div>{% endif %}</a>
+{% endwith %}{% endfor %}</div>{% endif %}

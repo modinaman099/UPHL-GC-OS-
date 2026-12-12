@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+{% project_head p "overview" %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <div class="small text-muted">{% if p.tender %}Tender: {% if "tenders.view" in user.perms %}<a href="{{ p.tender.get_absolute_url }}">{{ p.tender.get_status_display }}</a>{% else %}{{ p.tender.get_status_display }}{% endif %}{% endif %}</div>
+  {% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'project_edit' p.pk %}">Edit project</a>{% endif %}
+</div>
+{% with tab=request.GET.tab|default:"overview" %}
+<ul class="nav nav-pills mb-3 gap-1" data-keep-scroll>
+  {% for key, label in sub_tabs %}<li class="nav-item"><a class="nav-link{% if tab == key %} active{% endif %}" href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }}</a></li>{% endfor %}
+</ul>
+
+<div class="tab-content">
+<div class="tab-pane{% if tab == "overview" %} show active{% endif %}" id="t-overview">
+  <div class="card mb-3"><div class="card-body small">
+    <div class="row g-2">
+      <div class="col-md-6"><strong>Client GSTIN:</strong> {{ p.client_gstin|default:"-" }}</div>
+      <div class="col-md-6"><strong>Client PAN:</strong> {{ p.client_pan|default:"-" }}</div>
+      <div class="col-md-6"><strong>Client contact:</strong> {{ p.client_contact|default:"-" }}</div>
+      <div class="col-md-6"><strong>Created:</strong> {{ p.created_at|date }}</div>
+      <div class="col-12"><strong>Site:</strong> {{ p.site_address|default:"-"|linebreaksbr }}</div>
+      {% if p.description %}<div class="col-12">{{ p.description|linebreaksbr }}</div>{% endif %}
+    </div>
+  </div></div>
+  <h2 class="h6">Phases</h2>
+  <div class="table-responsive"><table class="table table-sm bg-white">
+    <thead><tr><th>Phase</th><th>Status</th><th>Started</th><th>Completed</th>{% if can_phase %}<th>Change</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for ph in phases %}
+      <tr class="{% if ph.status == 'active' %}table-primary{% elif ph.status == 'done' %}table-success{% elif ph.status == 'skipped' %}text-muted{% endif %}">
+        <td>{{ ph.number }}. {{ ph.get_number_display }}</td>
+        <td>{{ ph.get_status_display }}</td>
+        <td>{{ ph.started_at|date|default:"-" }}</td>
+        <td>{{ ph.completed_at|date|default:"-" }}</td>
+        {% if can_phase %}<td>
+          <form method="post" action="{% url 'phase_set' p.pk ph.number %}" class="d-flex gap-1">{% csrf_token %}
+            <select name="status" class="form-select form-select-sm" aria-label="Phase {{ ph.number }} status">
+              {% for v, l in phase_statuses %}<option value="{{ v }}" {% if ph.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+            </select><button class="btn btn-sm btn-outline-primary">Set</button>
+          </form></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="tab-pane{% if tab == "team" %} show active{% endif %}" id="t-team">
+  {% if assign_form %}
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Add to team</h2>
+    <form method="post" action="{% url 'project_assign' p.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+      <div class="col-md-4"><label class="form-label small" for="{{ assign_form.role.id_for_label }}">Role</label>{{ assign_form.role }}</div>
+      <div class="col-md-4"><label class="form-label small" for="{{ assign_form.user.id_for_label }}">Person</label>{{ assign_form.user }}</div>
+      <div class="col-md-2"><label class="form-label small" for="{{ assign_form.start_date.id_for_label }}">From</label>{{ assign_form.start_date }}</div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Add</button></div>
+    </form>
+    <div class="form-text">A person can only be added in a role they hold.</div>
+  </div></div>
+  {% endif %}
+  <div class="table-responsive"><table class="table table-sm bg-white">
+    <thead><tr><th>Person</th><th>Role</th><th>From</th><th>To</th><th></th></tr></thead>
+    <tbody>
+    {% for a in team %}
+      <tr class="{% if not a.is_active %}text-muted{% endif %}">
+        <td>{% if user.is_firm_admin %}<a href="{{ a.user.get_absolute_url }}">{{ a.user }}</a>{% else %}{{ a.user }}{% endif %}</td>
+        <td>{{ a.get_role_display }}</td><td>{{ a.start_date|date }}</td><td>{{ a.end_date|date|default:"Now" }}</td>
+        <td>{% if a.is_active and a.role in assign_roles %}
+          <form method="post" action="{% url 'assignment_end' a.pk %}" onsubmit="return confirm('Remove {{ a.user }} from this project?')">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger">Remove</button></form>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">Nobody assigned yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="tab-pane{% if tab == "files" %} show active{% endif %}" id="t-files">
+  {% files_panel p "Project files" %}
+</div>
+
+<div class="tab-pane{% if tab == "activity" %} show active{% endif %}" id="t-activity">
+  {% include "core/_activity_rows.html" with rows=activity %}
+</div>
+</div>
+{% endwith %}
+{% endblock %}
+

@@ -1,0 +1,1 @@
+{% for b in d.bills %}<a class="row-link" href="{{ b.get_absolute_url }}"><span class="row-title text-truncate">Verify {{ b }} · {{ b.project.code }}</span>{% status b.status b.get_status_display %}</a>{% endfor %}

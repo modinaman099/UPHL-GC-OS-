@@ -1,0 +1,10 @@
+<div class="mb-2">
+  <a class="small" href="{% url 'project_list' %}"><i class="bi bi-arrow-left"></i> Projects</a>
+  <h1 class="h4 mb-0">{{ p.code }} {{ p.name }}</h1>
+  <div class="small text-muted">{{ p.client_name }}{% if p.state %} · {{ p.get_state_display }}{% endif %} · {% include "core/_phase_badges.html" %}</div>
+</div>
+<ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto no-print">
+  {% for key, label, url in project_nav %}
+  <li class="nav-item"><a class="nav-link text-nowrap {% if nav == key %}active{% endif %}" href="{{ url }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>

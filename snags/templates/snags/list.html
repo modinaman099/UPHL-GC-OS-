@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "snags" %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <form class="d-flex gap-2"><select class="form-select form-select-sm" name="status" onchange="this.form.submit()" aria-label="Status">
+    <option value="">All</option><option value="open" {% if status == "open" %}selected{% endif %}>Open</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>
+  {% if can_raise %}<a class="btn btn-primary btn-sm" href="{% url 'snag_create' p.pk %}">+ Raise snag</a>{% endif %}
+</div>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Snag</th><th>Priority</th><th>Assigned to</th><th>Due</th><th>Status</th></tr></thead>
+  <tbody>{% for s in snags %}<tr><td><a class="fw-semibold" href="{{ s.get_absolute_url }}">{{ s.title }}</a><div class="small text-muted">raised by {{ s.raised_by }} · {{ s.created_at|date }}</div></td>
+    <td>{% status s.priority s.get_priority_display %}</td><td>{{ s.assigned_to }}</td><td class="{% if s.is_overdue %}flag{% endif %} text-nowrap">{{ s.due_date|date }}</td><td>{% status s.status s.get_status_display %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">No snags.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

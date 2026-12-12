@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="small" href="{% url 'provider_home' %}"><i class="bi bi-arrow-left"></i> All requests</a>
+{% url 'provider_request_update' r.pk as action_url %}
+{% if r.status == "change_requested" %}<div class="alert alert-warning">The firm asked for a change. See the latest comment in the history.</div>{% endif %}
+{% include "workrequests/_body.html" with action_url=action_url %}
+{% if r.status != "closed" and r.status != "delivered" %}
+<form method="post" action="{% url 'provider_request_update' r.pk %}" class="card mt-3"><div class="card-body">{% csrf_token %}
+  <div class="action-bar">
+    {% if r.status == "sent" %}<button class="btn btn-primary" name="status" value="accepted">Accept</button>{% endif %}
+    {% if r.status == "accepted" or r.status == "change_requested" %}<button class="btn btn-primary" name="status" value="in_progress">Start work</button>{% endif %}
+    {% if r.status == "in_progress" %}<button class="btn btn-success" name="status" value="delivered" {% if not has_delivery %}title="Upload the delivery first"{% endif %}>Mark delivered</button>{% endif %}
+  </div>
+</div></form>{% endif %}
+{% endblock %}

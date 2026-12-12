@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+{% if p %}{% project_head p "requests" %}{% else %}<a class="small" href="{% url 'request_list' %}"><i class="bi bi-arrow-left"></i> Requests</a>{% endif %}
+{% url 'request_update' r.pk as action_url %}
+{% if firm_can_act %}{% if r.status == "delivered" %}
+<div class="alert alert-info">The work is delivered. Check the files on the right, then close the request or ask for a change (write what to change in the comment box).</div>{% endif %}{% endif %}
+{% include "workrequests/_body.html" with action_url=action_url %}
+{% if firm_can_act and r.status != "closed" %}
+<form method="post" action="{% url 'request_update' r.pk %}" class="card mt-3"><div class="card-body">{% csrf_token %}
+  <h3 class="h6 fw-bold">Your decision</h3>
+  <textarea class="form-control mb-2" name="text" rows="2" placeholder="What needs changing (required for a change request)" aria-label="Change details"></textarea>
+  <div class="action-bar">
+    {% if r.status == "delivered" %}<button class="btn btn-outline-primary" name="status" value="change_requested">Ask for a change</button>{% endif %}
+    <button class="btn btn-primary" name="status" value="closed" onclick="return confirm('Close this request?')">Close request</button>
+  </div>
+</div></form>{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block primary_action %}<a class="btn btn-primary d-none d-sm-inline-block" href="{% url 'request_new' %}">+ Request work</a>{% endblock %}
+{% block content %}
+<h1 class="h4">Requested work</h1>
+<p class="page-sub">Everything the firm has asked outside providers to do, and where it stands.</p>
+<form class="mb-3"><select class="form-select w-auto" name="status" onchange="this.form.submit()" aria-label="Status"><option value="">All</option>
+  <option value="open" {% if status == "open" %}selected{% endif %}>Open</option>{% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>
+{% include "workrequests/_table.html" %}
+{% endblock %}

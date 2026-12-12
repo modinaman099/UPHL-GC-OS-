@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Issue flags</h1>
+<p class="page-sub">Tasks that were not done on time and are still open.</p>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Task</th><th>Project</th><th>Person</th><th>Was due</th><th>Late by</th></tr></thead>
+  <tbody>{% for t in tasks %}<tr><td><a href="{{ t.get_absolute_url }}">{{ t.title }}</a></td><td>{{ t.where }}</td><td>{{ t.assignee }}</td>
+    <td class="text-nowrap">{{ t.due_at|date:"SHORT_DATETIME_FORMAT" }}</td><td class="flag">{{ t.due_at|timesince }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">No issues. Everything is on time.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

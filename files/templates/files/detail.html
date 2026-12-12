@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div class="min-w-0">
+    {% if parent_url|allowed:user %}<a class="small" href="{{ parent_url }}"><i class="bi bi-arrow-left"></i> {{ parent }}</a>{% endif %}
+    <h1 class="h4 mb-0 text-break">{{ f.name }}</h1>
+    <div class="small text-muted">Version {{ v.number }} of {{ versions|length }} · {{ v.size|filesizeformat }} · {{ v.uploaded_by }} · {{ v.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-sm btn-primary" href="{% url 'version_download' v.pk %}"><i class="bi bi-download me-1"></i>Download</a>
+    {% if can_attach %}{% uploader_button parent label="Upload new version" file=f css="btn btn-sm btn-outline-primary" %}{% endif %}
+    {% if can_remove %}<form method="post" action="{% url 'file_remove' f.pk %}" onsubmit="return confirm('Remove this file from the record? Its history is kept.')">{% csrf_token %}
+      <button class="btn btn-sm btn-outline-danger">Remove</button></form>{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">{% include "files/_preview.html" %}</div>
+  <div class="col-lg-4">
+    <div class="card"><div class="card-header"><h2 class="h6 mb-0 fw-bold">Version history</h2></div>
+      <div class="card-body py-2">
+      {% for x in versions %}
+        <div class="row-link">
+          <div class="min-w-0"><a class="row-title" href="?v={{ x.number }}">Version {{ x.number }}</a>{% if x.pk == v.pk %} <span class="pill">viewing</span>{% endif %}
+            <div class="small text-muted text-break">{{ x.original_name }} · {{ x.size|filesizeformat }}</div>
+            <div class="small text-muted">{{ x.uploaded_by }} · {{ x.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</div></div>
+          <a class="btn btn-sm btn-icon" href="{% url 'version_download' x.pk %}" aria-label="Download version {{ x.number }}"><i class="bi bi-download"></i></a>
+        </div>
+      {% endfor %}
+      </div></div>
+    <p class="small text-muted mt-2">Download links expire after 15 minutes. Old versions are never overwritten.</p>
+  </div>
+</div>
+{% endblock %}

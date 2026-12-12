@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "tasks" %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <ul class="nav nav-pills gap-1">
+    <li class="nav-item"><a class="nav-link {% if show == 'open' %}active{% endif %}" href="?show=open">Open <span class="text-muted">{{ open_count }}</span>{% if late_count %} <span class="flag">· {{ late_count }} late</span>{% endif %}</a></li>
+    <li class="nav-item"><a class="nav-link {% if show == 'done' %}active{% endif %}" href="?show=done">Done</a></li>
+  </ul>
+  {% if can_assign %}<a class="btn btn-primary" href="{% url 'task_assign' p.pk %}">+ Assign task</a>{% endif %}
+</div>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Task</th><th>Person</th><th>Due</th><th>{% if show == 'done' %}Done{% else %}Status{% endif %}</th></tr></thead>
+  <tbody>{% for t in tasks %}
+    <tr><td><a class="cell-main" href="{{ t.get_absolute_url }}">{{ t.title }}</a><div class="cell-sub">{{ t.source }}</div></td>
+      <td>{{ t.assignee }}</td><td class="text-nowrap {% if show == 'open' and t.due_at < now %}flag{% endif %}">{{ t.due_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+      <td class="text-nowrap">{% if show == 'done' %}{{ t.done_at|date:"SHORT_DATETIME_FORMAT" }}{% elif t.flagged %}{% status "overdue" "Late, flagged" %}{% elif t.due_at < now %}{% status "overdue" "Late" %}{% else %}{% status "open" "Open" %}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">{% if show == 'open' %}No open tasks.{% else %}Nothing finished yet.{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

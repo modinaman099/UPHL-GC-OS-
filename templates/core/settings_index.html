@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Settings</h1>
+<p class="page-sub">Templates, lists and form fields the software uses. Change them here; no code changes needed.</p>
+<div class="row g-3">
+  <div class="col-md-6 col-lg-4"><a class="kpi" href="{% url 'firm_settings' %}"><div class="kpi-label">Firm</div><div class="kpi-sub mt-2">Name, GSTIN, PAN, state, address</div></a></div>
+  <div class="col-md-6 col-lg-4"><a class="kpi" href="{% url 'provider_logins' %}"><div class="kpi-label">Provider logins</div><div class="kpi-sub mt-2">Logins for outside providers: they see only requests sent to them.</div></a></div>
+  {% for c in items %}
+  <div class="col-md-6 col-lg-4"><a class="kpi" href="{% url 'settings_list' c.slug %}"><div class="kpi-label">{{ c.title }}</div><div class="kpi-sub mt-2">{{ c.help|truncatechars:110 }}</div></a></div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Projects</h1><p class="page-sub">{{ projects|length }} project(s)</p></div>
+  {% if user.is_firm_admin %}<div class="actions"><a class="btn btn-primary" href="{% url 'project_create' %}">+ New project</a></div>{% endif %}</div>
+<div class="filter-card">
+<form class="filters" onchange="this.requestSubmit()">
+  <div><label class="fl" for="f-q">Search</label><input class="form-control" id="f-q" name="q" value="{{ f.q }}" placeholder="Code, name or client"></div>
+  <div><label class="fl" for="f-status">Status</label><select class="form-select" id="f-status" name="status"><option value="">Any</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if f.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label class="fl" for="f-phase">Active phase</label><select class="form-select" id="f-phase" name="phase"><option value="">Any</option>
+    {% for n, l in phases %}<option value="{{ n }}" {% if f.phase == n|stringformat:"s" %}selected{% endif %}>{{ n }}. {{ l }}</option>{% endfor %}</select></div>
+  <button class="visually-hidden">Filter</button>
+</form>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Project</th><th>Client</th><th>State</th><th>Phases</th><th>Status</th></tr></thead>
+  <tbody>{% for p in projects %}
+    <tr><td><a class="cell-main" href="{{ p.get_absolute_url }}">{{ p.code }}</a><div class="cell-sub">{{ p.name }}</div></td>
+      <td>{{ p.client_name }}</td><td>{{ p.get_state_display|default:"-" }}</td>
+      <td>{% include "core/_phase_badges.html" %}</td><td>{% status p.status p.get_status_display %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">No projects found.</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+{% endblock %}

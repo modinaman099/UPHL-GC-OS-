@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Activity log</h1><p class="page-sub">{{ page.paginator.count }} entr{{ page.paginator.count|pluralize:"y,ies" }} · who changed what, and when</p></div></div>
+<div class="filter-card">
+<form class="filters" onchange="this.requestSubmit()">
+  <div><label class="fl" for="f-from">From</label><input class="form-control" id="f-from" type="date" name="date_from" value="{{ g.date_from }}"></div>
+  <div><label class="fl" for="f-to">To</label><input class="form-control" id="f-to" type="date" name="date_to" value="{{ g.date_to }}"></div>
+  <div><label class="fl" for="f-project">Project</label><select class="form-select" id="f-project" name="project"><option value="">All projects</option>
+    {% for p in projects %}<option value="{{ p.pk }}" {% if g.project == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.code }} {{ p.name }}</option>{% endfor %}</select></div>
+  <div><label class="fl" for="f-actor">Person</label><select class="form-select" id="f-actor" name="actor"><option value="">Everyone</option>
+    {% for a in actors %}<option value="{{ a.pk }}" {% if g.actor == a.pk|stringformat:"s" %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+  <button class="visually-hidden">Filter</button>
+</form>
+{% include "core/_activity_rows.html" with rows=page show_project=True %}
+</div>
+<nav class="d-flex gap-2 align-items-center">
+  {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?{{ params }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+  <span class="small text-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?{{ params }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+</nav>
+{% endblock %}

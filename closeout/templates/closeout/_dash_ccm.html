@@ -1,0 +1,2 @@
+{% for r in d.reports %}<a class="row-link" href="{{ r.get_absolute_url }}"><span class="row-title text-truncate">Verify handoff · {{ r.project.code }}</span>{% status "pending" "To verify" %}</a>{% endfor %}
+{% for c in d.care %}<a class="row-link" href="{{ c.get_absolute_url }}"><span class="row-title text-truncate">{{ c.title }} · {{ c.project.code }}</span>{% status c.status c.get_status_display %}</a>{% endfor %}

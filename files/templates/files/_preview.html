@@ -1,0 +1,51 @@
+{# Swapped in by HTMX; polls every 3 s while the preview is being prepared. #}
+<div id="preview" {% if v.preview == P.PENDING %}hx-get="?v={{ v.number }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+{% if v.preview == P.ORIGINAL %}
+  <div class="preview-box">
+  {% if v.kind == "image" %}<img class="preview-img" src="{% url 'version_open' v.pk %}" alt="{{ v.original_name }}">
+  {% elif v.kind == "video" %}<video controls playsinline preload="metadata" src="{% url 'version_open' v.pk %}"></video>
+  {% elif v.kind == "pdf" %}<iframe src="{% url 'version_open' v.pk %}" title="{{ v.original_name }}"></iframe>{% endif %}
+  </div>
+{% elif v.preview == P.READY and v.kind == "doc" %}
+  <div class="preview-box"><iframe src="{% url 'version_open' v.pk %}?preview=1" title="{{ v.original_name }}"></iframe></div>
+  <a class="small" href="{% url 'version_open' v.pk %}?preview=1" target="_blank" rel="noopener">Open full screen</a>
+{% elif v.preview == P.READY and v.kind == "cad" %}
+  <div class="preview-box">
+    <div class="d-flex gap-2 p-2 border-bottom">
+      <button type="button" class="btn btn-sm btn-secondary" data-zoom="1.25" aria-label="Zoom in"><i class="bi bi-zoom-in"></i></button>
+      <button type="button" class="btn btn-sm btn-secondary" data-zoom="0.8" aria-label="Zoom out"><i class="bi bi-zoom-out"></i></button>
+      <button type="button" class="btn btn-sm btn-secondary" data-zoom="reset">Fit</button>
+      <span class="small text-muted align-self-center">Drag to move around the drawing.</span>
+    </div>
+    <div class="cad-wrap" id="cad-wrap"><img id="cad-img" src="{% url 'version_open' v.pk %}?preview=1" alt="Drawing {{ v.original_name }}" style="width:100%"></div>
+  </div>
+  <script>
+  (() => {
+    const wrap = document.getElementById("cad-wrap"), img = document.getElementById("cad-img");
+    let scale = 1;
+    document.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => {
+      scale = b.dataset.zoom === "reset" ? 1 : Math.min(20, Math.max(0.2, scale * +b.dataset.zoom));
+      img.style.width = (scale * 100) + "%";
+    });
+    let drag = null;
+    wrap.onpointerdown = e => { drag = {x: e.clientX, y: e.clientY, l: wrap.scrollLeft, t: wrap.scrollTop}; wrap.setPointerCapture(e.pointerId); };
+    wrap.onpointermove = e => { if (drag) { wrap.scrollLeft = drag.l - (e.clientX - drag.x); wrap.scrollTop = drag.t - (e.clientY - drag.y); } };
+    wrap.onpointerup = () => drag = null;
+  })();
+  </script>
+{% elif v.preview == P.READY and v.kind == "sheet" %}
+  {% for s in sheet.sheets %}
+  <h3 class="h6 mt-3">{{ s.name }}</h3>
+  <div class="table-responsive" style="max-height:60vh"><table class="table table-sm table-bordered sheet-table mb-0">
+    <tbody>{% for row in s.rows %}<tr>{% for c in row %}<td title="{{ c }}">{{ c }}</td>{% endfor %}</tr>{% empty %}<tr><td class="text-muted">Empty sheet</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endfor %}
+  <div class="small text-muted">Showing up to {{ sheet.max_rows }} rows and {{ sheet.max_cols }} columns per sheet. Download for the full file.</div>
+{% elif v.preview == P.PENDING %}
+  <div class="preview-box p-5 text-center text-muted"><div class="spinner-border spinner-border-sm me-2" role="status"></div>Preparing preview…</div>
+{% elif v.preview == P.FAILED %}
+  <div class="alert alert-warning mb-0">No preview for this file: {{ v.preview_error }} You can still download it.</div>
+{% else %}
+  <div class="preview-box p-5 text-center text-muted"><i class="bi bi-file-earmark fs-1 d-block mb-2" aria-hidden="true"></i>This type of file cannot be previewed. Download it to open.</div>
+{% endif %}
+</div>

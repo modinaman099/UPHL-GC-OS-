@@ -1,0 +1,16 @@
+<div class="card mb-3"><div class="card-body">
+  <div class="section-head mb-2"><h2>Delivery schedule</h2>
+    <div class="action-bar">{% if d.can_plan %}<a class="btn btn-sm btn-outline-primary" href="{% url 'schedule_create' d.p.pk %}">+ Scheduled delivery</a>{% endif %}
+    {% if d.is_exe %}<a class="btn btn-sm btn-primary" href="{% url 'receipt_create' d.p.pk %}">Log material received</a>{% endif %}</div></div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Due</th><th>Material</th><th>Phase</th><th class="text-end">Expected</th><th class="text-end">Received</th><th></th></tr></thead>
+    <tbody>{% for s in d.items %}<tr class="{% if s.is_due %}table-warning{% endif %}"><td class="text-nowrap">{{ s.due_date|date }}</td>
+      <td>{{ s.description }}{% if s.fabrication %} <span class="pill">fabrication</span>{% endif %}</td><td>{{ s.work_phase.letter|default:"-" }}</td>
+      <td class="text-end">{{ s.quantity|floatformat:"-3" }} {{ s.unit }}</td><td class="text-end">{{ s.received|floatformat:"-3" }}</td>
+      <td class="text-nowrap">{% if d.is_exe and s.received < s.quantity %}<a class="small" href="{% url 'receipt_create' d.p.pk %}?schedule={{ s.pk }}">Log receipt</a>{% endif %}
+        {% if d.can_plan %}<a class="small ms-2" href="{% url 'schedule_edit' d.p.pk s.pk %}">Edit</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">Nothing scheduled.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if d.receipts %}<h3 class="h6 mt-3">Received</h3>
+  {% for r in d.receipts %}<a class="row-link" href="{{ r.get_absolute_url }}"><span class="row-title text-truncate">{{ r }}</span>{% if r.confirmed %}{% if r.condition == "ok" %}{% status "received" "Received" %}{% else %}{% status "cancelled" r.get_condition_display %}{% endif %}{% else %}{% status "draft" "Photos missing" %}{% endif %}</a>{% endfor %}{% endif %}
+</div></div>

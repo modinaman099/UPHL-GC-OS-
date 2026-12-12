@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block primary_action %}<a class="btn btn-primary d-none d-sm-inline-block" href="{% url 'vault_create' %}">+ Add document</a>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Document vault</h1><p class="page-sub">{{ docs|length }} document(s) · only the admin and bid officers can see the vault</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'vault_create' %}">+ Add document</a></div></div>
+<div class="filter-card">
+<form class="filters" onchange="this.requestSubmit()">
+  <div><label class="fl" for="f-q">Search</label><input class="form-control" id="f-q" name="q" value="{{ f.q }}" placeholder="Any word: financial 2024, GST, ISO" autofocus></div>
+  <div><label class="fl" for="f-cat">Category</label><select class="form-select" id="f-cat" name="category"><option value="">All categories</option>
+    {% for c in categories %}<option {% if f.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <label class="check"><input type="checkbox" class="form-check-input mt-0" name="expiring" value="1" {% if f.expiring %}checked{% endif %}> Expiring in 30 days</label>
+  <button class="visually-hidden">Find</button>
+</form>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Document</th><th>Category</th><th>Year</th><th>Expires</th></tr></thead>
+  <tbody>{% for d in docs %}
+    <tr><td><a class="cell-main" href="{{ d.get_absolute_url }}">{{ d.title }}</a>{% if d.tags %}<div class="cell-sub">{{ d.tags }}</div>{% endif %}</td>
+      <td>{{ d.category }}</td><td>{{ d.year }}</td>
+      <td>{{ d.expiry_date|date|default:"-" }} {% if d.expiry_state == "expired" %}{% status "overdue" "Expired" %}{% elif d.expiry_state == "soon" %}{% status "pending" "Expiring soon" %}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Nothing found.</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+{% endblock %}

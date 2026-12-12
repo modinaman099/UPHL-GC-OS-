@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Login requests</h1>
+<h2 class="h6 mt-3">Waiting for you</h2>
+<div class="list-group mb-4">
+{% for lr in pending %}
+  <a class="list-group-item list-group-item-action" href="{% url 'login_request_decide' lr.pk %}">
+    <strong>{{ lr.employee }}</strong> · {{ lr.role_labels|join:", " }}
+    <div class="small text-muted">Requested by {{ lr.requested_by }} on {{ lr.created_at|date }}</div>
+  </a>
+{% empty %}<div class="text-muted">Nothing waiting.</div>
+{% endfor %}
+</div>
+<h2 class="h6">Decided</h2>
+<div class="table-responsive"><table class="table table-sm bg-white">
+  <thead><tr><th>Employee</th><th>Roles</th><th>Requested by</th><th>Decision</th><th>By, when</th></tr></thead>
+  <tbody>
+  {% for lr in decided %}{% with ap=lr.approval %}
+  <tr><td><a href="{% url 'login_request_decide' lr.pk %}">{{ lr.employee }}</a></td><td>{{ lr.role_labels|join:", " }}</td><td>{{ lr.requested_by }}</td>
+    <td>{{ lr.get_status_display }}{% if lr.created_user %} ({{ lr.created_user.username }}){% endif %}</td>
+    <td>{{ ap.by }}, {{ ap.at|date:"SHORT_DATETIME_FORMAT" }}</td></tr>
+  {% endwith %}{% empty %}<tr><td colspan="5" class="text-muted">None yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

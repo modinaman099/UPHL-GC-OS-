@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+{% project_head p "orders" %}
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card"><div class="card-body">
+    <h2 class="h5">{{ r.description }}</h2>
+    <dl class="detail-grid"><div><dt>Received</dt><dd>{{ r.quantity|floatformat:"-3" }} on {{ r.received_on|date }}</dd></div>
+      <div><dt>Condition</dt><dd>{{ r.get_condition_display }}</dd></div>
+      {% if r.reported_by %}<div><dt>Reported by</dt><dd>{{ r.reported_by }}</dd></div>{% endif %}
+      {% if r.po_line %}<div><dt>Order</dt><dd><a href="{{ r.po_line.po.get_absolute_url }}">{{ r.po_line.po.number }}</a></dd></div>{% endif %}
+      <div><dt>Logged by</dt><dd>{{ r.logged_by }}</dd></div></dl>
+    {% if r.notes %}<p>{{ r.notes|linebreaksbr }}</p>{% endif %}
+    {% if r.confirmed %}<div class="alert alert-success mb-0">Recorded with proof.</div>
+    {% elif is_exe %}<form method="post">{% csrf_token %}<button class="btn btn-primary w-100">Submit with these photos</button></form>
+      <p class="small text-muted mt-2 mb-0">Add the proof photos on the right first.</p>{% endif %}
+  </div></div></div>
+  <div class="col-lg-7">{% files_panel r "Proof photos" upload_label="Add photos" empty="No photos yet." %}{% photo_gallery r %}</div>
+</div>
+{% endblock %}

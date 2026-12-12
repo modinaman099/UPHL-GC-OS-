@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Export all data</h1>
+<p>Downloads a zip with one Excel file per part of the software (projects, tenders, procurement, finance, execution…), one sheet per table, every record. Passwords are never exported.</p>
+<p class="small text-muted">The files themselves stay in file storage; the export lists every version's storage key. To include the files, the server admin runs <code>manage.py export_data out.zip --with-files</code>.</p>
+<form method="post">{% csrf_token %}<button class="btn btn-primary">Download export</button></form>
+{% endblock %}

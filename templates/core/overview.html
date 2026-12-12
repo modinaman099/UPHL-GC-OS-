@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Overview</h1><p class="page-sub">Everything that needs attention, across every project and area.</p></div></div>
+<div class="kpi-grid mb-4">{% for k in kpis %}
+  <a class="kpi {{ k.style|default:'' }}" href="{{ k.url }}"><div class="kpi-label">{{ k.label }}</div><div class="kpi-value">{{ k.value }}</div><div class="kpi-sub">{{ k.sub }}</div></a>{% endfor %}
+</div>
+<div class="card mb-4"><div class="card-body">
+  <div class="section-head mb-2"><h2>By area</h2><span class="small text-muted">click a number to open that list</span></div>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Area</th>{% for v, l in states %}<th class="text-end">{{ l }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for a in summary %}<tr><td><a class="cell-main" href="{% url 'area' a.slug %}"><i class="bi bi-{{ a.icon }} me-1" aria-hidden="true"></i>{{ a.title }}</a></td>
+      {% for v, l in states %}<td class="text-end">{% with n=a|get_item:v %}{% if n %}<a class="{% if v == 'overdue' %}flag{% else %}fw-semibold{% endif %}" href="{% url 'area' a.slug %}?state={{ v }}">{{ n }}</a>{% else %}<span class="text-muted">0</span>{% endif %}{% endwith %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="section-head mb-2"><h2>Overdue</h2><span class="pill">{{ overdue|length }}</span></div>
+    {% for r in overdue %}<a class="row-link" href="{{ r.url }}"><span><span class="row-title">{{ r.title }}</span><span class="small text-muted d-block">{{ r.kind }} · {{ r.project.code|default:"No project" }}{% if r.person %} · {{ r.person }}{% endif %}</span></span>
+      <span class="small flag text-nowrap">due {{ r.due|date:"d/m/Y" }}</span></a>{% empty %}<p class="text-muted mb-0">Nothing overdue.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="section-head mb-2"><h2>Waiting for approval</h2><span class="pill">{{ waiting|length }}</span></div>
+    {% for r in waiting %}<a class="row-link" href="{{ r.url }}"><span><span class="row-title">{{ r.title }}</span><span class="small text-muted d-block">{{ r.kind }} · {{ r.project.code|default:"No project" }}{% if r.person %} · {{ r.person }}{% endif %}</span></span>
+      {% status r.status r.status_label %}</a>{% empty %}<p class="text-muted mb-0">Nothing waiting.</p>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

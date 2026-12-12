@@ -1,0 +1,2 @@
+<div class="small text-muted text-uppercase fw-semibold mb-1" style="letter-spacing:.07em">My tasks ({{ d.count }})</div>
+{% for t in d.tasks %}<a class="row-link" href="{{ t.get_absolute_url }}"><span class="row-title text-truncate">{{ t.title }} · {{ t.where }}</span>{% if t.flagged %}{% status "overdue" "Late" %}{% elif t.due_at < d.now %}{% status "overdue" "Late" %}{% else %}<span class="small text-muted text-nowrap">{{ t.due_at|date:"SHORT_DATETIME_FORMAT" }}</span>{% endif %}</a>{% endfor %}

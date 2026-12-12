@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+<a class="small" href="{% url 'vault_list' %}"><i class="bi bi-arrow-left"></i> Vault</a>
+<div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+  <div><h1 class="h4 mb-0">{{ d.title }}</h1><div class="small text-muted">{{ d.category }}{% if d.year %} · {{ d.year }}{% endif %}{% if d.expiry_date %} · expires {{ d.expiry_date|date }}{% endif %}</div></div>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'vault_edit' d.pk %}">Edit</a>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">{% files_panel d "Files" %}</div>
+  <div class="col-lg-5"><div class="card"><div class="card-body">
+    {% if d.notes %}<p>{{ d.notes|linebreaksbr }}</p>{% endif %}
+    <h2 class="h6">Used in tenders</h2>
+    {% for i in used_in %}<div><a href="{{ i.tender.get_absolute_url }}">{{ i.tender }}</a> · {{ i.name }}</div>{% empty %}<p class="text-muted mb-0">Not used yet.</p>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

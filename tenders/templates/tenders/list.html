@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block primary_action %}{% if can_add %}<a class="btn btn-primary d-none d-sm-inline-block" href="{% url 'tender_create' %}">+ Add tender</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Tenders</h1><p class="page-sub">{{ tenders|length }} tender(s){% if f.status or f.q or f.state %} match these filters{% endif %} · {{ total }} in all</p></div>
+  {% if can_add %}<div class="actions"><a class="btn btn-primary" href="{% url 'tender_create' %}">+ Add tender</a></div>{% endif %}</div>
+<ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link {% if not f.status %}active{% endif %}" href="?">All <span class="text-muted">{{ total }}</span></a></li>
+  {% for v, l in statuses %}<li class="nav-item"><a class="nav-link text-nowrap {% if f.status == v %}active{% endif %}" href="?status={{ v }}">{{ l }} <span class="text-muted">{{ counts|get_item:v|default:0 }}</span></a></li>{% endfor %}
+</ul>
+<div class="filter-card">
+<form class="filters" onchange="this.requestSubmit()">
+  <input type="hidden" name="status" value="{{ f.status }}">
+  <div><label class="fl" for="f-q">Search</label><input class="form-control" id="f-q" name="q" value="{{ f.q }}" placeholder="Title, organisation or tender ID"></div>
+  <div><label class="fl" for="f-state">State</label><select class="form-select" id="f-state" name="state"><option value="">All states</option>
+    {% for v, l in states %}<option value="{{ v }}" {% if f.state == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <button class="visually-hidden">Filter</button>
+</form>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Tender</th><th>State</th><th class="text-end">Value</th><th>Closes</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for t in tenders %}
+  <tr><td><a class="cell-main" href="{{ t.get_absolute_url }}">{{ t.title }}</a><div class="cell-sub">{{ t.organisation }}{% if t.reference_no %} · {{ t.reference_no }}{% endif %}{% if t.project %} · {{ t.project.code }}{% endif %}</div></td>
+    <td>{{ t.get_state_display }}</td><td class="text-end money">{{ t.estimated_value|inr_short }}</td>
+    <td class="text-nowrap {% if t.is_closing_soon %}flag{% endif %}">{{ t.closing_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+    <td>{% status t.status t.get_status_display %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">No tenders.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+</div>
+{% if profiles and can_add %}
+<details class="card"><summary class="card-body fw-semibold">What we look for (search criteria)</summary>
+  <div class="card-body pt-0">{% for p in profiles %}
+    <dl class="detail-grid mb-3">
+      <div><dt>Profile</dt><dd>{{ p.name }}</dd></div>
+      {% if p.states %}<div><dt>States</dt><dd>{{ p.states }}</dd></div>{% endif %}
+      {% if p.min_value or p.max_value %}<div><dt>Value</dt><dd>{{ p.min_value|inr_short|default:"-" }} to {{ p.max_value|inr_short|default:"-" }}</dd></div>{% endif %}
+      {% if p.max_security_deposit %}<div><dt>Max security deposit</dt><dd>{{ p.max_security_deposit|inr_short }}</dd></div>{% endif %}
+      {% if p.deadline_requirements %}<div><dt>Deadline</dt><dd>{{ p.deadline_requirements }}</dd></div>{% endif %}
+      {% if p.project_duration %}<div><dt>Duration</dt><dd>{{ p.project_duration }}</dd></div>{% endif %}
+      {% if p.preferred_organisations %}<div><dt>Preferred organisations</dt><dd>{{ p.preferred_organisations }}</dd></div>{% endif %}
+      {% if p.eligibility_limit %}<div><dt>Eligibility</dt><dd>{{ p.eligibility_limit }}</dd></div>{% endif %}
+      {% if p.tender_preference %}<div><dt>Preference</dt><dd>{{ p.tender_preference }}</dd></div>{% endif %}
+      {% if p.exclude %}<div><dt>Exclude</dt><dd>{{ p.exclude }}</dd></div>{% endif %}
+    </dl>{% endfor %}</div>
+</details>
+{% endif %}
+{% endblock %}

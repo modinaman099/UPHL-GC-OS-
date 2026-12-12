@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <h1 class="h4">{{ title }}</h1>
+  {% if intro %}<p class="text-muted">{{ intro }}</p>{% endif %}
+  <div class="card"><div class="card-body">
+    <form method="post">{% include "core/_form.html" %}
+      <button class="btn btn-primary">{{ submit }}</button>
+      {% if cancel_url|allowed:user %}<a class="btn btn-link" href="{{ cancel_url }}">Cancel</a>{% else %}<a class="btn btn-link" href="javascript:history.back()">Cancel</a>{% endif %}
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

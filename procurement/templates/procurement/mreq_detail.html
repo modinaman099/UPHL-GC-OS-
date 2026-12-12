@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+{% project_head p "orders" %}
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-body">
+    <h2 class="h5 mb-1">{{ mr.description }}</h2>
+    <div class="small text-muted mb-3">{% status mr.status mr.get_status_display %} · {{ mr.get_reason_display }} · raised by {{ mr.raised_by }} on {{ mr.created_at|date }}</div>
+    <dl class="detail-grid"><div><dt>Quantity</dt><dd>{{ mr.quantity|floatformat:"-3" }} {{ mr.unit }}</dd></div><div><dt>Needed by</dt><dd>{{ mr.needed_by|date }}</dd></div>
+      {% if mr.item %}<div><dt>Item</dt><dd>{{ mr.item }}</dd></div>{% endif %}{% if mr.po %}<div><dt>Order</dt><dd><a href="{{ mr.po.get_absolute_url }}">{{ mr.po.number }}</a></dd></div>{% endif %}</dl>
+    {% if mr.notes %}<p>{{ mr.notes|linebreaksbr }}</p>{% endif %}
+    {% if mr.response %}<div class="alert alert-light"><strong>Procurement:</strong> {{ mr.response|linebreaksbr }}</div>{% endif %}
+    {% if is_procurement and mr.status != "closed" and mr.status != "rejected" and mr.status != "delivered" %}
+    <form method="post" action="{% url 'mreq_update' mr.pk %}" class="mt-3">{% csrf_token %}
+      <textarea class="form-control mb-2" name="response" rows="2" placeholder="Reply (price found, vendor, expected date…)" aria-label="Reply"></textarea>
+      {% if mr.status == "accepted" or mr.status == "raised" %}<select class="form-select mb-2" name="po" aria-label="Order"><option value="">Link an order (optional)</option>{% for o in pos %}<option value="{{ o.pk }}">{{ o }}</option>{% endfor %}</select>{% endif %}
+      <div class="action-bar">
+        {% if mr.status == "raised" %}<button class="btn btn-primary" name="status" value="accepted">Accept</button>{% endif %}
+        {% if mr.status == "accepted" or mr.status == "raised" %}<button class="btn btn-outline-primary" name="status" value="ordered">Mark ordered</button>{% endif %}
+        {% if mr.status == "ordered" %}<button class="btn btn-primary" name="status" value="delivered">Mark delivered</button>{% endif %}
+        {% if mr.status == "raised" or mr.status == "accepted" %}<button class="btn btn-outline-danger" name="status" value="rejected">Reject</button>{% endif %}
+      </div></form>{% endif %}
+    {% if mr.status == "delivered" or mr.status == "rejected" %}{% if is_raiser or is_procurement %}
+      <form method="post" action="{% url 'mreq_update' mr.pk %}" class="mt-3">{% csrf_token %}<button class="btn btn-outline-secondary" name="status" value="closed">Close request</button></form>{% endif %}{% endif %}
+  </div></div></div>
+  <div class="col-lg-5">{% files_panel mr "Photos" empty="Photos of the broken material or the place it is needed." %}</div>
+</div>
+{% endblock %}

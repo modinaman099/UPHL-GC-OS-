@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><a class="small" href="{% url 'reports' %}"><i class="bi bi-arrow-left"></i> Reports</a><h1>{{ t.title }}</h1><p class="page-sub">{{ t.rows|length }} row(s)</p></div>
+  <div class="actions no-print"><a class="btn btn-primary" href="?{{ query }}{% if query %}&{% endif %}export=xlsx"><i class="bi bi-file-earmark-excel"></i> Export to Excel</a>
+    <button class="btn btn-secondary" type="button" onclick="window.print()">Print</button></div>
+</div>
+<div class="filter-card no-print">
+<form class="filters mb-0" onchange="this.requestSubmit()">
+  <div><label class="fl" for="f-from">From</label><input class="form-control" id="f-from" type="date" name="date_from" value="{{ g.date_from }}"></div>
+  <div><label class="fl" for="f-to">To</label><input class="form-control" id="f-to" type="date" name="date_to" value="{{ g.date_to }}"></div>
+  <div><label class="fl" for="f-project">Project</label><select class="form-select" id="f-project" name="project"><option value="">All my projects</option>{% for p in projects %}<option value="{{ p.pk }}" {% if g.project == p.pk|stringformat:"s" %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+  {% if slug == "spend" %}<div><label class="fl" for="f-group">Group by</label><select class="form-select" id="f-group" name="group"><option value="project">Project</option><option value="vendor" {% if g.group == "vendor" %}selected{% endif %}>Vendor</option></select></div>{% endif %}
+  <button class="visually-hidden">Apply</button>
+</form>
+</div>
+{% if t.note %}<p class="small text-muted">{{ t.note }}</p>{% endif %}
+{% if t.summary %}<div class="row g-3 mb-3">{% for title, items in t.summary %}
+  <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h6 fw-bold">{{ title }}</h2>
+    {% for k, v in items %}<div class="row-link"><span>{{ k }}</span><span class="fw-semibold">{{ v }}</span></div>{% empty %}<p class="text-muted mb-0">Nothing.</p>{% endfor %}</div></div></div>{% endfor %}</div>{% endif %}
+<div class="table-responsive"><table class="table table-sm">
+  <thead><tr>{% for c in t.columns %}{% if c %}<th>{{ c }}</th>{% endif %}{% endfor %}</tr></thead>
+  <tbody>{% for row in t.rows %}<tr>{% for v in row %}{% if forloop.counter0 in t.money %}<td class="text-end money">{{ v|inr }}</td>
+    {% elif slug == "workload" and forloop.last %}<td><a class="small" href="?person={{ v }}">Tasks</a></td>
+    {% else %}<td>{{ v }}</td>{% endif %}{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ t.columns|length }}" class="text-muted">Nothing to show for these filters.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "finance" %}
+<h2 class="h5">{% if b %}Edit bill {{ b.bill_number }}{% else %}Record a vendor bill{% endif %}</h2>
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body"><div class="row">
+    {% for field in form.visible_fields %}<div class="col-md-4 mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>{{ field }}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+    {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+  </div></div></div>
+  {{ formset.management_form }}
+  {% for e in formset.non_form_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Description</th><th>HSN/SAC</th><th class="text-end">Qty</th><th>Unit</th><th class="text-end">Rate</th><th>GST</th><th>Tax split</th><th>Remove</th></tr></thead>
+    <tbody>{% for lf in formset %}<tr>{{ lf.id }}
+      <td>{{ lf.description }}</td><td style="width:100px">{{ lf.hsn_sac }}</td><td style="width:100px">{{ lf.quantity }}</td><td style="width:80px">{{ lf.unit }}</td>
+      <td style="width:120px">{{ lf.rate }}</td><td style="width:90px">{{ lf.gst_rate }}</td><td style="width:130px">{{ lf.split }}</td><td>{% if lf.instance.pk %}{{ lf.DELETE }}{% endif %}</td></tr>
+      {% if lf.errors %}<tr><td colspan="8" class="text-danger small">{% for k, v in lf.errors.items %}{{ k }}: {{ v|join:", " }} {% endfor %}</td></tr>{% endif %}{% endfor %}</tbody>
+  </table></div>
+  <p class="small text-muted">Tax split "Automatic" uses CGST + SGST when the vendor's state matches the place of supply, otherwise IGST. Save to add more lines.</p>
+  <button class="btn btn-primary">Save bill</button> <a class="btn btn-link" href="{% if b %}{{ b.get_absolute_url }}{% else %}{% url 'bills' p.pk %}{% endif %}">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block primary_action %}{% if can_edit %}<a class="btn btn-primary d-none d-sm-inline-block" href="{% url 'vendor_create' %}">+ New vendor</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Vendors</h1><p class="page-sub">{{ vendors|length }} vendor(s) · shared across all projects</p></div>
+  {% if can_edit %}<div class="actions"><a class="btn btn-primary" href="{% url 'vendor_create' %}">+ New vendor</a></div>{% endif %}</div>
+<div class="filter-card">
+<form class="filters" onchange="this.requestSubmit()">
+  <div><label class="fl" for="f-q">Search</label><input class="form-control" id="f-q" name="q" value="{{ f.q }}" placeholder="Name, supplies, city, GSTIN"></div>
+  <div><label class="fl" for="f-status">Status</label><select class="form-select" id="f-status" name="status"><option value="">Any</option>{% for v, l in statuses %}<option value="{{ v }}" {% if f.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label class="fl" for="f-type">Type</label><select class="form-select" id="f-type" name="type"><option value="">Any</option>{% for v, l in types %}<option value="{{ v }}" {% if f.type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <button class="visually-hidden">Find</button>
+</form>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Vendor</th><th>Supplies</th><th>City</th><th>GSTIN</th><th class="text-end">Orders</th><th>Status</th></tr></thead>
+  <tbody>{% for v in vendors %}
+    <tr><td><a class="cell-main" href="{{ v.get_absolute_url }}">{{ v.name }}</a><div class="cell-sub">{{ v.get_vendor_type_display }}{% if v.phone %} · {{ v.phone }}{% endif %}</div></td>
+      <td>{{ v.supplies|truncatechars:60 }}</td><td>{{ v.city }}</td><td class="small">{{ v.gstin }}</td><td class="text-end">{{ v.orders }}</td>
+      <td>{% status v.status v.get_status_display %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">No vendors found.</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+{% endblock %}

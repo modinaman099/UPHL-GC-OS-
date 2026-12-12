@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+{% project_head p "execution" %}
+{% if is_exe %}<div class="action-bar mb-3">
+  <a class="btn btn-primary" href="{% url 'update_create' p.pk %}"><i class="bi bi-camera"></i> Site update</a>
+  <a class="btn btn-outline-primary" href="{% url 'receipt_create' p.pk %}"><i class="bi bi-box-seam"></i> Material received</a>
+  <a class="btn btn-outline-primary" href="{% url 'mreq_create' p.pk %}">Ask for material</a>
+</div>{% endif %}
+<div class="kpi-grid mb-3">
+  <div class="kpi dark"><div class="kpi-label">Overall progress</div><div class="kpi-value">{{ overall }}%</div><div class="kpi-sub">average of {{ phases|length }} work phase(s)</div></div>
+  <div class="kpi {% if flagged %}warn{% endif %}"><div class="kpi-label">Issue flags</div><div class="kpi-value">{{ flagged }}</div><div class="kpi-sub">tasks not done on time</div></div>
+  <div class="kpi"><div class="kpi-label">Open tasks</div><div class="kpi-value">{{ tasks|length }}</div><div class="kpi-sub">on this project</div></div>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <div class="section-head mb-2"><h2>Work phases</h2>{% if is_pm %}<a class="btn btn-sm btn-outline-primary" href="{% url 'workphase_create' p.pk %}">+ Phase</a>{% endif %}</div>
+  {% if is_pm and not phases and templates %}
+  <form method="post" action="{% url 'apply_phase_template' p.pk %}" class="row g-2 align-items-end mb-3">{% csrf_token %}
+    <div class="col-md-5"><label class="form-label small" for="tpl">Start from a template</label><select class="form-select" id="tpl" name="template">{% for t in templates %}<option value="{{ t.pk }}">{{ t }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label small" for="start">Start date</label><input class="form-control" type="date" id="start" name="start" value="{{ today|date:'Y-m-d' }}"></div>
+    <div class="col-md-3"><button class="btn btn-primary w-100">Create phases</button></div>
+  </form>{% endif %}
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Phase</th><th>Target</th><th style="min-width:160px">Progress</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for ph in phases %}
+      <tr><td class="fw-semibold">{{ ph.letter }}. {{ ph.name }}{% if ph.weekly_target %}<div class="small text-muted fw-normal">{{ ph.weekly_target|truncatechars:90 }}</div>{% endif %}</td>
+        <td class="text-nowrap {% if ph.is_late %}flag{% endif %}">{{ ph.planned_start|date|default:"" }} → {{ ph.planned_end|date|default:"-" }}</td>
+        <td><div class="bar"><span style="width: {{ ph.progress }}%"></span></div><span class="small text-muted">{{ ph.progress }}%</span></td>
+        <td>{% status ph.status ph.get_status_display %}</td>
+        <td>{% if is_pm or is_exe %}<a class="small" href="{% url 'workphase_edit' ph.pk %}">Update</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No work phases yet.{% if not is_pm %} The project manager sets them up.{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body">
+    <h2 class="h6 fw-bold">Latest site photos and videos</h2>
+    {% for up in updates %}
+      <a class="row-link" href="{{ up.get_absolute_url }}"><div class="min-w-0"><div class="row-title">{{ up.get_kind_display }}{% if up.work_phase %} · Phase {{ up.work_phase.letter }}{% endif %}</div>
+        <div class="small text-muted">{{ up.created_at|date:"SHORT_DATETIME_FORMAT" }}{% if up.reported_by %} · from {{ up.reported_by }}{% endif %}</div></div></a>
+      {% photo_gallery up %}
+    {% empty %}<p class="text-muted mb-0">No updates yet.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body"><h2 class="h6 fw-bold">Open tasks</h2>
+      {% for t in tasks %}<a class="row-link" href="{{ t.get_absolute_url }}"><div class="min-w-0"><div class="row-title text-truncate">{{ t.title }}</div><div class="small text-muted">{{ t.assignee }} · due {{ t.due_at|date:"SHORT_DATETIME_FORMAT" }}</div></div>{% if t.flagged %}{% status "overdue" "Issue" %}{% endif %}</a>
+      {% empty %}<p class="text-muted mb-0">Nothing open.</p>{% endfor %}</div></div>
+    <div class="card"><div class="card-body"><h2 class="h6 fw-bold">On-site team</h2>
+      {% for e in onsite %}<div class="row-link"><span>{{ e.name }}</span><span class="small text-muted">{{ e.designation }} · {{ e.phone }}</span></div>{% empty %}<p class="text-muted mb-0">The execution manager adds on-site managers under My team.</p>{% endfor %}</div></div>
+  </div>
+</div>
+{% endblock %}

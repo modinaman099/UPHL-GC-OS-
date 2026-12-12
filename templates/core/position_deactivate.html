@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><a class="small" href="{% url 'position_list' %}"><i class="bi bi-arrow-left"></i> Positions and access</a>
+  <h1>Deactivate {{ pos.name }}</h1></div></div>
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  {% if holders or staff %}
+  <p>{{ n }} {{ n|pluralize:"person still holds,people still hold" }} this position. Move them to another position first:</p>
+  <ul>{% for u in holders %}<li>{{ u }} <span class="text-muted small">({{ u.username }})</span></li>{% endfor %}{% for e in staff %}<li>{{ e }} <span class="text-muted small">(no login)</span></li>{% endfor %}</ul>
+  <label class="form-label fw-semibold" for="move_to">Move them to</label>
+  <select class="form-select mb-3" id="move_to" name="move_to" required style="max-width:420px"><option value="">Choose a position…</option>
+    {% for t in targets %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select>
+  {% else %}<p>Nobody holds this position. It can be turned back on later.</p>{% endif %}
+  <div class="d-flex gap-2"><button class="btn btn-danger">{% if holders or staff %}Move people and deactivate{% else %}Deactivate{% endif %}</button>
+    <a class="btn btn-secondary" href="{% url 'position_list' %}">Cancel</a></div>
+</div></form>
+{% endblock %}

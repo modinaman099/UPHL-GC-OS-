@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">{% if show_all %}All open snags{% else %}My snags{% endif %}</h1>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Snag</th><th>Project</th><th>Assigned to</th><th>Due</th><th>Status</th></tr></thead>
+  <tbody>{% for s in snags %}<tr><td><a class="fw-semibold" href="{{ s.get_absolute_url }}">{{ s.title }}</a></td><td>{{ s.project.code }}</td><td>{{ s.assigned_to }}</td>
+    <td class="{% if s.is_overdue %}flag{% endif %} text-nowrap">{{ s.due_date|date }}</td><td>{% status s.status s.get_status_display %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">No open snags.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

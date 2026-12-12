@@ -1,0 +1,3 @@
+<div class="d-flex flex-wrap gap-2 mb-2"><a class="btn btn-sm btn-outline-primary" href="{% url 'ledger' %}">Transactions</a></div>
+{% for b in d.to_pay %}<a class="row-link" href="{{ b.get_absolute_url }}"><span class="row-title text-truncate">Pay {{ b.vendor }} · {{ b.project.code }}</span>{% status b.status b.get_status_display %}</a>{% endfor %}
+{% for c in d.client_due %}<a class="row-link" href="{{ c.get_absolute_url }}"><span class="row-title text-truncate">Client: {{ c.description }} · {{ c.project.code }}</span><span class="money small">{{ c.balance|inr }}</span></a>{% endfor %}

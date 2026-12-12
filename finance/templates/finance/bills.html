@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "finance" %}
+<div class="kpi-grid mb-3">
+  <div class="kpi"><div class="kpi-label">Vendor bills</div><div class="kpi-value money">{{ sum_total|inr_short }}</div><div class="kpi-sub">{{ rows|length }} bill(s)</div></div>
+  <div class="kpi"><div class="kpi-label">Paid to vendors</div><div class="kpi-value money">{{ sum_paid|inr_short }}</div><div class="kpi-sub money">{{ sum_paid|inr }}</div></div>
+  
+  <div class="kpi dark"><div class="kpi-label">Client received</div><div class="kpi-value money">{{ client_received|inr_short }}</div><div class="kpi-sub money">of {{ client_due|inr }} due</div></div>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <div class="section-head mb-2"><h2>Vendor bills</h2>{% if can_bill %}<a class="btn btn-sm btn-primary" href="{% url 'bill_create' p.pk %}">+ Record bill</a>{% endif %}</div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Bill</th><th>Date</th><th class="text-end">Taxable</th><th class="text-end">GST</th><th class="text-end">Total</th><th class="text-end">Balance</th><th>Status</th></tr></thead>
+    <tbody>{% for b, t in rows %}
+      <tr><td><a class="fw-semibold" href="{{ b.get_absolute_url }}">{{ b.vendor }} · {{ b.bill_number }}</a>{% if b.po %}<div class="small text-muted">{{ b.po.number }}</div>{% endif %}</td>
+        <td>{{ b.bill_date|date }}</td><td class="text-end money">{{ t.taxable|inr }}</td><td class="text-end money">{{ t.gst|inr }}</td>
+        <td class="text-end money">{{ t.total|inr }}</td><td class="text-end money {% if t.balance %}fw-semibold{% endif %}">{{ t.balance|inr }}</td><td>{% status b.status b.get_status_display %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-muted">No bills yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+<div class="card"><div class="card-body">
+  <div class="section-head mb-2"><h2>Client payments</h2>{% if can_pay %}<a class="btn btn-sm btn-primary" href="{% url 'client_payment_create' p.pk %}">+ Add</a>{% endif %}</div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Milestone / invoice</th><th>Due</th><th class="text-end">Amount</th><th class="text-end">Received</th><th>Status</th></tr></thead>
+    <tbody>{% for c in client_payments %}
+      <tr><td><a href="{{ c.get_absolute_url }}">{{ c.description }}</a>{% if c.invoice_number %}<div class="small text-muted">{{ c.invoice_number }}</div>{% endif %}</td>
+        <td>{{ c.due_date|date|default:"-" }}</td><td class="text-end money">{{ c.amount|inr }}</td><td class="text-end money">{{ c.received_amount|inr }}{% if c.received_on %}<div class="small text-muted">{{ c.received_on|date }}</div>{% endif %}</td>
+        <td>{% status c.status c.get_status_display %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No client payments recorded.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

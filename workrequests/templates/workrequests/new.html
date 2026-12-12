@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <h1 class="h4">Request work</h1>
+  <p class="page-sub">As {{ role_label }}. The provider sees this request and the files you attach, nothing else.</p>
+  {% if services %}<div class="card mb-3"><div class="card-body small">{% for s in services %}<div><strong>{{ s.name }}</strong> (phase {{ s.phases }}): {{ s.description }}</div>{% endfor %}</div></div>{% endif %}
+  <div class="card"><div class="card-body">
+    <form method="post"><input type="hidden" name="role" value="{{ role }}">{% include "core/_form.html" %}
+      <button class="btn btn-primary">Send request</button> <a class="btn btn-link" href="{% url 'request_list' %}">Cancel</a></form>
+  </div></div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{# The handoff report body. Plain markup so it also renders well in the PDF. #}
+<section class="report">
+  <h3>Project</h3>
+  <table class="kv"><tr><th>Project</th><td>{{ d.project.code }} {{ d.project.name }}</td></tr>
+    <tr><th>Client</th><td>{{ d.project.client }}{% if d.project.client_gstin %} · GSTIN {{ d.project.client_gstin }}{% endif %}</td></tr>
+    <tr><th>Site</th><td>{{ d.project.site }} {{ d.project.state }}</td></tr>
+    <tr><th>Started</th><td>{{ d.project.created }}</td></tr>
+    <tr><th>Data as of</th><td>{{ d.generated_at }}</td></tr></table>
+
+  <h3>Team in charge</h3>
+  <table><thead><tr><th>Name</th><th>Role</th><th>From</th><th>To</th></tr></thead><tbody>
+  {% for t in d.team %}<tr><td>{{ t.name }}</td><td>{{ t.role }}</td><td>{{ t.from }}</td><td>{{ t.to }}</td></tr>{% endfor %}</tbody></table>
+
+  <h3>Project phases</h3>
+  <table><thead><tr><th>Phase</th><th>Status</th><th>Started</th><th>Completed</th></tr></thead><tbody>
+  {% for x in d.phases %}<tr><td>{{ x.number }}. {{ x.name }}</td><td>{{ x.status }}</td><td>{{ x.started }}</td><td>{{ x.completed }}</td></tr>{% endfor %}</tbody></table>
+
+  {% if d.work_phases %}<h3>Work phases</h3>
+  <table><thead><tr><th>Phase</th><th>Target</th><th>Started</th><th>Finished</th><th>Status</th></tr></thead><tbody>
+  {% for w in d.work_phases %}<tr><td>{{ w.letter }}. {{ w.name }}</td><td>{{ w.target }}</td><td>{{ w.started }}</td><td>{{ w.finished }}</td><td>{{ w.status }} ({{ w.progress }}%)</td></tr>{% endfor %}</tbody></table>{% endif %}
+
+  <h3>What was purchased, and from whom</h3>
+  {% for v in d.purchases %}
+    <p class="vendor"><strong>{{ v.vendor }}</strong>{% if v.gstin %} · GSTIN {{ v.gstin }}{% endif %}{% if v.phone %} · {{ v.phone }}{% endif %} · total {{ v.total|inr }}</p>
+    <table><thead><tr><th>Order</th><th>Date</th><th>Item</th><th>Qty</th><th>Rate</th></tr></thead><tbody>
+    {% for o in v.orders %}{% for i in o.items %}<tr><td>{{ o.number }}</td><td>{{ o.date }}</td><td>{{ i.description }}</td><td>{{ i.qty }} {{ i.unit }}</td><td>{{ i.rate|inr }}</td></tr>{% endfor %}{% endfor %}</tbody></table>
+  {% empty %}<p>No purchase orders.</p>{% endfor %}
+
+  <h3>Bills and payments</h3>
+  <table class="kv"><tr><th>Vendor bills</th><td>{{ d.bills.count }} bill(s), {{ d.bills.total|inr }} incl. GST {{ d.bills.gst|inr }}</td></tr>
+    <tr><th>Paid to vendors</th><td>{{ d.bills.paid|inr }}</td></tr><tr><th>Still to pay</th><td>{{ d.bills.balance|inr }}</td></tr>
+    {% for c in d.client_payments %}<tr><th>Client: {{ c.description }}</th><td>{{ c.received|inr }} of {{ c.amount|inr }} ({{ c.status }})</td></tr>{% endfor %}</table>
+
+  <h3>New vendors found during the project</h3>
+  {% if d.vendors_found %}<table><thead><tr><th>Vendor</th><th>Found on</th><th>By</th><th>For</th></tr></thead><tbody>
+  {% for v in d.vendors_found %}<tr><td>{{ v.name }}</td><td>{{ v.found_on }}</td><td>{{ v.found_by }}</td><td>{{ v.for_item }}</td></tr>{% endfor %}</tbody></table>{% else %}<p>None.</p>{% endif %}
+
+  <h3>Deliveries</h3>
+  <p>{{ d.deliveries.complete }} of {{ d.deliveries.scheduled }} scheduled deliveries fully received.</p>
+  {% if d.deliveries.missing %}<table><thead><tr><th>Not fully received</th><th>Due</th><th>Expected</th><th>Received</th></tr></thead><tbody>
+  {% for m in d.deliveries.missing %}<tr><td>{{ m.description }}</td><td>{{ m.due }}</td><td>{{ m.expected }}</td><td>{{ m.received }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+
+  {% if d.snags %}<h3>Snags</h3><p>{{ d.snags.total }} raised · {{ d.snags.closed }} closed · {{ d.snags.open }} still open</p>
+  {% if d.snags.open_list %}<ul>{% for s in d.snags.open_list %}<li>{{ s.title }} ({{ s.status }}, {{ s.assignee }})</li>{% endfor %}</ul>{% endif %}{% endif %}
+
+  <h3>Files</h3>
+  <table><thead><tr><th>File</th><th>On</th><th>Versions</th><th>Uploaded by</th><th>Date</th></tr></thead><tbody>
+  {% for f in d.files %}<tr><td>{{ f.name }}</td><td>{{ f.record }}</td><td>{{ f.versions }}</td><td>{{ f.by }}</td><td>{{ f.date }}</td></tr>{% empty %}<tr><td colspan="5">No files.</td></tr>{% endfor %}</tbody></table>
+
+  {% if r.exec_notes %}<h3>Execution manager's notes</h3><p>{{ r.exec_notes|linebreaksbr }}</p>{% endif %}
+  {% if r.ccm_notes %}<h3>Verification notes</h3><p>{{ r.ccm_notes|linebreaksbr }}</p>{% endif %}
+  {% if r.status == "approved" %}<p class="final">Approved {{ r.approved_at|date:"SHORT_DATETIME_FORMAT" }}. Reported by {{ r.submitted_by }}, verified by {{ r.verified_by }}.</p>{% endif %}
+</section>

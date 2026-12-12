@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Provider logins</h1>
+<p class="page-sub">Logins for outside providers. They can only see requests sent to their company and those files. Snags are never assigned to them.</p>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-body"><h2 class="h6 fw-bold">New provider login</h2>
+    <form method="post">{% include "core/_form.html" %}<button class="btn btn-primary">Create login</button></form></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-body"><h2 class="h6 fw-bold">Existing</h2>
+    {% for pl in logins %}<a class="row-link" href="{{ pl.user.get_absolute_url }}"><span class="row-title">{{ pl.user }} ({{ pl.user.username }})</span><span class="small text-muted">{{ pl.provider }}{% if not pl.user.is_active %} · blocked{% endif %}</span></a>{% empty %}<p class="text-muted mb-0">None yet.</p>{% endfor %}</div></div></div>
+</div>
+{% endblock %}

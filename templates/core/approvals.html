@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Approvals</h1>
+<p class="page-sub">Everything waiting for your decision. You cannot approve something you submitted yourself.</p>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>What</th><th>Project</th><th>Submitted by</th><th>Waiting since</th></tr></thead>
+  <tbody>{% for r in items %}
+    <tr><td><span class="pill">{{ r.kind }}</span> <a class="fw-semibold" href="{{ r.url }}">{{ r.title }}</a></td>
+      <td>{{ r.project.code|default:"-" }}</td><td>{{ r.by|default:"-" }}</td><td>{{ r.since|timesince }} ago</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Nothing is waiting for you.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

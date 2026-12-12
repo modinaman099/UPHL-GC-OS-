@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div class="min-w-0">
+    <a class="small" href="{% url 'tender_list' %}"><i class="bi bi-arrow-left"></i> Tenders</a>
+    <h1 class="h4 mb-1">{{ t.title }}</h1>
+    <div class="d-flex flex-wrap gap-2 align-items-center small text-muted">{% status t.status t.get_status_display %} {{ t.organisation }}
+      {% if t.project %}· Project {% if project_visible %}<a href="{{ t.project.get_absolute_url }}">{{ t.project.code }}</a>{% else %}{{ t.project.code }}{% endif %}{% endif %}</div>
+  </div>
+  <div class="action-bar">
+    {% if can_edit %}<a class="btn btn-sm btn-outline-primary" href="{% url 'tender_edit' t.pk %}">Edit</a>{% endif %}
+    {% if can_send %}<form method="post" action="{% url 'tender_send' t.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary">Send for review</button></form>{% endif %}
+  </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <dl class="detail-grid mb-0">
+    <div><dt>Tender ID</dt><dd>{{ t.reference_no|default:"-" }}</dd></div>
+    <div><dt>State</dt><dd>{{ t.get_state_display }}{% if t.location %} · {{ t.location }}{% endif %}</dd></div>
+    <div><dt>Estimated value</dt><dd class="money">{{ t.estimated_value|inr|default:"-" }}</dd></div>
+    <div><dt>Closing</dt><dd class="{% if t.is_closing_soon %}flag{% endif %}">{{ t.closing_at|date:"SHORT_DATETIME_FORMAT" }}</dd></div>
+    <div><dt>Tender fee</dt><dd class="money">{{ t.tender_fee|inr|default:"-" }}</dd></div>
+    <div><dt>EMD</dt><dd class="money">{{ t.emd|inr|default:"-" }}</dd></div>
+    <div><dt>Security deposit</dt><dd class="money">{{ t.security_deposit|inr|default:"-" }}</dd></div>
+    <div><dt>Duration</dt><dd>{{ t.duration|default:"-" }}</dd></div>
+    {% for label, value in extra %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+    <div><dt>Found by</dt><dd>{{ t.created_by }} · {{ t.created_at|date }}</dd></div>
+    {% if t.link %}<div><dt>Official link</dt><dd><a href="{{ t.link }}" target="_blank" rel="noopener noreferrer">Open tender page <i class="bi bi-box-arrow-up-right"></i></a></dd></div>{% endif %}
+  </dl>
+  {% if t.scope %}<h2 class="h6 mt-3">Scope of work</h2><p class="mb-0">{{ t.scope|linebreaksbr }}</p>{% endif %}
+  {% if t.eligibility %}<h2 class="h6 mt-3">Eligibility</h2><p class="mb-0">{{ t.eligibility|linebreaksbr }}</p>{% endif %}
+  {% if t.why_suits %}<h2 class="h6 mt-3">Why it suits us</h2><p class="mb-0">{{ t.why_suits|linebreaksbr }}</p>{% endif %}
+</div></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 fw-bold">Review</h2>
+      {% if officer and can_edit %}
+      <form method="post" action="{% url 'tender_analysis' t.pk %}">{% include "core/_form.html" with form=analysis_form %}<button class="btn btn-sm btn-secondary">Save analysis</button></form>
+      {% else %}<p class="mb-0">{{ t.analysis|linebreaksbr|default:"No analysis yet." }}</p>{% endif %}
+      {% if can_review %}
+      <hr><form method="post" action="{% url 'tender_decide' t.pk %}">{% include "core/_form.html" with form=decision_form %}
+        <div class="action-bar"><button class="btn btn-primary" name="action" value="approve">Approve and create project</button>
+        <button class="btn btn-outline-danger" name="action" value="reject">Reject</button></div></form>
+      {% endif %}
+      {% for a in approvals %}<div class="small mt-2">{% status a.decision a.get_decision_display %} by {{ a.by }} on {{ a.at|date:"SHORT_DATETIME_FORMAT" }}{% if a.comment %}: {{ a.comment }}{% endif %}</div>{% endfor %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">{% files_panel t "Tender documents" %}</div>
+</div>
+
+{% if t.status != "found" and t.status != "in_review" and t.status != "rejected" %}
+<div class="card mb-3" id="filing"><div class="card-body">
+  <div class="section-head mb-2"><h2>Filing checklist</h2>
+    {% if checklist %}<span class="pill">{{ checklist|length }} documents · {{ missing|length }} required still open</span>{% endif %}</div>
+  {% if can_file %}
+  <div class="row g-2 mb-3">
+    {% if templates %}<form class="col-md-6 d-flex gap-2" method="post" action="{% url 'checklist_add' t.pk %}">{% csrf_token %}
+      <select class="form-select form-select-sm" name="template" aria-label="Checklist template">{% for tpl in templates %}<option value="{{ tpl.pk }}">{{ tpl.name }}</option>{% endfor %}</select>
+      <button class="btn btn-sm btn-secondary text-nowrap">Load list</button></form>{% endif %}
+    <form class="col-md-6 d-flex gap-2 align-items-center" method="post" action="{% url 'checklist_add' t.pk %}">{% csrf_token %}
+      <input class="form-control form-control-sm" name="name" placeholder="Add a document the tender asks for" aria-label="Document name" required>
+      <label class="small text-nowrap"><input type="checkbox" class="form-check-input" name="required" checked> Required</label>
+      <button class="btn btn-sm btn-secondary">Add</button></form>
+  </div>
+  {% endif %}
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Document</th><th>From the vault</th><th>Uploaded</th><th>Ticked</th></tr></thead>
+    <tbody>
+    {% for i in checklist %}
+    <tr>
+      <td>{{ i.name }}{% if not i.required %} <span class="text-muted small">(optional)</span>{% endif %}</td>
+      <td>{% if can_file %}<form method="post" action="{% url 'checklist_update' t.pk i.pk %}" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="link">
+          <select class="form-select form-select-sm" name="vault_document" aria-label="Vault document for {{ i.name }}" onchange="this.form.submit()"><option value="">-</option>
+          {% for d in vault_docs %}<option value="{{ d.pk }}" {% if i.vault_document_id == d.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></form>
+          {% elif i.vault_document %}{{ i.vault_document }}{% else %}-{% endif %}</td>
+      <td class="text-nowrap">{{ i.file_count }} file(s) {% if can_file %}{% uploader_button i label="Upload" css="btn btn-sm btn-outline-primary" %}{% endif %}</td>
+      <td class="text-nowrap">{% if i.ticked_at %}<i class="bi bi-check-circle-fill text-success"></i> {{ i.ticked_by }}, {{ i.ticked_at|date }}{% endif %}
+        {% if can_file %}<form method="post" action="{% url 'checklist_update' t.pk i.pk %}" class="d-inline">{% csrf_token %}
+          {% if i.ticked_at %}<button class="btn btn-sm btn-link" name="action" value="untick">Untick</button>{% else %}<button class="btn btn-sm btn-outline-primary" name="action" value="tick">Tick</button>
+          <button class="btn btn-sm btn-link text-danger" name="action" value="delete" aria-label="Remove {{ i.name }}">Remove</button>{% endif %}</form>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="4" class="text-muted">No documents listed yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if can_file %}
+  <form method="post" action="{% url 'tender_submit' t.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+    <div class="col-md-4"><label class="form-label small" for="id_submitted_at">Submitted on</label>{{ submit_form.submitted_at }}</div>
+    <div class="col-md-4"><label class="form-label small" for="id_submission_ref">Submission reference</label>{{ submit_form.submission_ref }}</div>
+    <div class="col-md-4"><button class="btn btn-primary w-100" {% if missing or not checklist %}disabled title="Tick every required document first"{% endif %}>Mark tender submitted</button></div>
+  </form>
+  {% if missing %}<div class="small text-muted mt-1">Still needed: {% for i in missing %}{{ i.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+  {% endif %}
+  {% if t.submitted_at %}<p class="mt-2 mb-0">Submitted {{ t.submitted_at|date:"SHORT_DATETIME_FORMAT" }}{% if t.submission_ref %} · ref {{ t.submission_ref }}{% endif %}</p>{% endif %}
+</div></div>
+{% endif %}
+
+{% if t.status == "submitted" or t.status == "won" or t.status == "lost" %}
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6 fw-bold">Result</h2>
+  {% if t.status == "won" %}<p>Won. LOA dated {{ t.loa_date|date }}.</p>{% elif t.status == "lost" %}<p>Lost: {{ t.lost_reason }}</p>{% endif %}
+  {% files_panel t "Letter of appointment (LOA)" tag="loa" empty="No LOA uploaded." upload_label="Upload LOA" %}
+  {% if can_outcome %}
+  <div class="row g-3 mt-1">
+    <form class="col-md-6" method="post" action="{% url 'tender_outcome' t.pk %}">{% csrf_token %}
+      <label class="form-label small" for="id_loa_date">LOA date</label>{{ won_form.loa_date }}
+      <button class="btn btn-success mt-2" name="action" value="won" {% if not has_loa %}disabled title="Upload the LOA first"{% endif %}>Mark won</button></form>
+    <form class="col-md-6" method="post" action="{% url 'tender_outcome' t.pk %}">{% csrf_token %}
+      <label class="form-label small" for="id_lost_reason">Reason lost</label>{{ lost_form.lost_reason }}
+      <button class="btn btn-outline-danger mt-2" name="action" value="lost">Mark lost</button></form>
+  </div>
+  {% endif %}
+</div></div>
+{% endif %}
+{% endblock %}

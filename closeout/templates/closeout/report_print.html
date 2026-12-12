@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Handoff report {{ p.code }}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #111; margin: 24px; }
+  h1 { font-size: 18pt; margin: 0 0 4px; } h3 { font-size: 12pt; margin: 18px 0 6px; border-bottom: 1px solid #999; padding-bottom: 2px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; } th, td { border: 1px solid #bbb; padding: 3px 6px; text-align: left; vertical-align: top; }
+  thead th { background: #eee; } table.kv th { width: 30%; background: #f6f6f6; } .vendor { margin: 8px 0 4px; } .final { font-weight: bold; margin-top: 16px; }
+  @media print { .no-print { display: none; } body { margin: 0; } }
+</style></head>
+<body>
+  {% if not standalone %}<p class="no-print"><button onclick="window.print()">Print / save as PDF</button></p>{% endif %}
+  <h1>Handoff report</h1>
+  <div>{{ p.code }} {{ p.name }} · {{ r.get_status_display }}</div>
+  {% include "closeout/_report.html" %}
+</body></html>

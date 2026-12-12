@@ -1,0 +1,21 @@
+{% load files_tags %}
+<div class="card">
+  <div class="card-header section-head">
+    <h2 class="h6 mb-0 fw-bold">{{ title }}</h2>
+    {% if can_attach %}{% uploader_button obj label=upload_label tag=tag %}{% endif %}
+  </div>
+  <div class="card-body py-2">
+    {% for f in files %}{% with v=f.latest %}
+    <a class="row-link align-items-center" href="{{ f.get_absolute_url }}">
+      <div class="d-flex gap-3 align-items-center min-w-0">
+        <div class="file-icon"><i class="bi bi-{{ f.icon }}" aria-hidden="true"></i></div>
+        <div class="min-w-0"><div class="row-title text-truncate">{{ f.name }}</div>
+          <div class="small text-muted">{{ v.size|filesizeformat }} · {{ v.uploaded_by }} · {{ v.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</div></div>
+      </div>
+      {% if v.number > 1 %}<span class="pill">v{{ v.number }}</span>{% endif %}
+    </a>
+    {% endwith %}{% empty %}
+    <p class="text-muted my-2">{{ empty }}</p>
+    {% endfor %}
+  </div>
+</div>

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Reports</h1>
+<p class="page-sub">{% if user.is_firm_admin %}All projects.{% else %}Only the projects you are on.{% endif %} Every report filters by project and date and exports to Excel.</p>
+<div class="row g-3">{% for slug, title in reports %}
+  <div class="col-md-6 col-lg-4"><a class="kpi" href="{% url 'report' slug %}"><div class="kpi-label">{{ title }}</div><div class="kpi-sub mt-2">Open report <i class="bi bi-arrow-right"></i></div></a></div>{% endfor %}
+  {% if user.is_firm_admin %}<div class="col-md-6 col-lg-4"><a class="kpi dark" href="{% url 'data_export' %}"><div class="kpi-label">Export all data</div><div class="kpi-sub mt-2">Every record, as Excel, in one zip</div></a></div>{% endif %}
+</div>
+{% endblock %}

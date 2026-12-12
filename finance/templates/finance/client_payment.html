@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+{% project_head p "finance" %}
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-body">
+    <h2 class="h5">{% if cp %}{{ cp.description }} {% status cp.status cp.get_status_display %}{% else %}New client payment{% endif %}</h2>
+    {% if not editable %}<p class="small text-muted">Only the financial manager can change client payments.</p>{% endif %}
+    <form method="post">{% include "core/_form.html" %}{% if editable %}<button class="btn btn-primary">Save</button>{% endif %}
+      <a class="btn btn-link" href="{% url 'bills' p.pk %}">Back</a></form>
+  </div></div></div>
+  {% if cp %}<div class="col-lg-5">{% files_panel cp "Proof (bank statement, receipt)" tag="proof" upload_label="Upload proof" %}</div>{% endif %}
+</div>
+{% endblock %}

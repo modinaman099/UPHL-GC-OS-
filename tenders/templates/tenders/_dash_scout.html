@@ -1,0 +1,6 @@
+<div class="d-flex flex-wrap gap-2 mb-2">
+  <a class="btn btn-sm btn-primary" href="{% url 'tender_create' %}">+ Add tender</a>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'tender_list' %}">All tenders</a>
+</div>
+<div class="d-flex flex-wrap gap-2 mb-2">{% for v, l in d.statuses %}{% with n=d.counts|get_item:v %}{% if n %}<span class="pill">{{ l }}: {{ n }}</span>{% endif %}{% endwith %}{% endfor %}</div>
+{% for t in d.drafts %}<a class="row-link" href="{{ t.get_absolute_url }}"><span class="row-title text-truncate">{{ t.title }}</span><span class="small text-muted text-nowrap">closes {{ t.closing_at|date }}</span></a>{% endfor %}

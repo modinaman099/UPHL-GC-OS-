@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Access log</h1><p class="page-sub">Who changed a position, gave or disabled a login, or reset a password, and when.</p></div></div>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td class="text-nowrap">{{ r.at|date:"SHORT_DATETIME_FORMAT" }}</td><td>{{ r.actor|default:"-" }}</td>
+    <td><span class="fw-semibold">{{ r.verb|capfirst }}</span><div class="cell-sub">{{ r.object_repr }}</div></td>
+    <td class="small">{% for k, v in r.changes.items %}<div><strong>{{ k }}:</strong> {{ v.0|default:"-" }} → {{ v.1|default:"-" }}</div>{% endfor %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">No access changes yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

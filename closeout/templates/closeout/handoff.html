@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "handoff" %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-body">
+      <div class="section-head mb-2"><h2>Handoff report</h2>{% if r %}{% status r.status r.get_status_display %}{% endif %}</div>
+      {% if not r %}
+        {% if can_start %}<p>When the work is complete, report the handoff. The software collects everything from the project's records: purchases, vendors, team, phases, deliveries and files.</p>
+          <form method="post" action="{% url 'handoff_start' p.pk %}">{% csrf_token %}<button class="btn btn-primary">Report handoff</button></form>
+        {% else %}<p class="text-muted mb-0">The execution manager reports the handoff when the work is complete.</p>{% endif %}
+      {% else %}
+        {% if r.return_comment and r.status == "draft" %}<div class="alert alert-warning">Sent back: {{ r.return_comment }}</div>{% endif %}
+        <div class="action-bar mb-3">
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'handoff_print' p.pk %}" target="_blank"><i class="bi bi-printer"></i> Printable</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'handoff_excel' p.pk %}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+          {% if final_pdf %}<a class="btn btn-sm btn-primary" href="{{ final_pdf.get_absolute_url }}"><i class="bi bi-file-earmark-pdf"></i> Final PDF</a>{% endif %}
+          {% if r.status == "draft" and exe %}<form method="post" action="{% url 'handoff_start' p.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Refresh data</button></form>{% endif %}
+        </div>
+        {% if r.status == "draft" and exe %}
+        <form method="post" action="{% url 'handoff_action' p.pk %}" class="mb-3">{% csrf_token %}
+          <label class="form-label" for="notes">Your notes for the report</label>
+          <textarea class="form-control mb-2" id="notes" name="comment" rows="4">{{ r.exec_notes }}</textarea>
+          <div class="action-bar"><button class="btn btn-outline-primary" name="action" value="notes">Save notes</button>
+            <button class="btn btn-primary" name="action" value="submit" onclick="return confirm('Submit the handoff? Client care will verify it next.')">Submit handoff</button></div>
+        </form>{% endif %}
+        {% if r.status == "submitted" and ccm %}
+        <form method="post" action="{% url 'handoff_action' p.pk %}" class="mb-3 p-3 border rounded">{% csrf_token %}
+          <label class="form-label fw-semibold" for="vnotes">Verify the report</label>
+          <textarea class="form-control mb-2" id="vnotes" name="comment" rows="3" placeholder="What you checked, or what needs fixing"></textarea>
+          <div class="action-bar"><button class="btn btn-success" name="action" value="verify">Verified</button>
+            <button class="btn btn-outline-danger" name="action" value="return">Send back to execution</button></div>
+        </form>{% endif %}
+        {% if can_approve %}
+        <form method="post" action="{% url 'handoff_action' p.pk %}" class="mb-3 p-3 border border-warning rounded">{% csrf_token %}
+          <label class="form-label fw-semibold" for="anotes">Your approval</label>
+          <textarea class="form-control mb-2" id="anotes" name="comment" rows="2" placeholder="Comment (required when sending back)"></textarea>
+          <div class="action-bar"><button class="btn btn-success" name="action" value="approve">Approve as final</button>
+            <button class="btn btn-outline-danger" name="action" value="return">Send back</button></div>
+        </form>{% endif %}
+        {% for a in approvals %}<div class="small mb-2">{% status a.decision a.get_decision_display %} by {{ a.by }} on {{ a.at|date:"SHORT_DATETIME_FORMAT" }}{% if a.comment %}: {{ a.comment }}{% endif %}</div>{% endfor %}
+        <div class="handoff-report">{% include "closeout/_report.html" %}</div>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-body">
+      <div class="section-head mb-2"><h2>Client care</h2>{% if can_care %}<a class="btn btn-sm btn-primary" href="{% url 'care_create' p.pk %}">+ Item</a>{% endif %}</div>
+      {% for c in care %}<a class="row-link" href="{{ c.get_absolute_url }}"><div class="min-w-0"><div class="row-title text-truncate">{{ c.title }}</div><div class="small text-muted">{{ c.get_kind_display }} · {{ c.reported_on|date }}</div></div>{% status c.status c.get_status_display %}</a>
+      {% empty %}<p class="text-muted mb-0">Nothing after handoff yet.</p>{% endfor %}
+      {% if can_care %}<a class="btn btn-sm btn-link px-0 mt-2" href="{% url 'mreq_create' p.pk %}">Ask procurement for repair material</a>{% endif %}
+    </div></div>
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 fw-bold">Maintenance period</h2>
+      <p class="mb-2">{% if p.maintenance_until %}Until {{ p.maintenance_until|date }}{% else %}Not set{% endif %}</p>
+      {% if pm or ccm or admin %}<form method="post" action="{% url 'maintenance' p.pk %}" class="d-flex gap-2">{% csrf_token %}
+        <input class="form-control form-control-sm" type="date" name="maintenance_until" value="{{ p.maintenance_until|date:'Y-m-d' }}" aria-label="Maintenance until">
+        <button class="btn btn-sm btn-secondary">Save</button></form>{% endif %}
+      <p class="small mt-2 mb-0">Client paid in full: <strong>{% if p.client_paid_in_full %}Yes{% else %}Not yet{% endif %}</strong></p>
+    </div></div>
+    {% if can_close %}<div class="card"><div class="card-body">
+      <h2 class="h6 fw-bold">Close the project</h2>
+      {% if not p.client_paid_in_full or open_care %}<p class="small text-muted">{% if not p.client_paid_in_full %}Client payment is not confirmed in full. {% endif %}{% if open_care %}{{ open_care }} care item(s) still open.{% endif %}</p>{% endif %}
+      <form method="post" action="{% url 'project_close' p.pk %}" onsubmit="return confirm('Close this project?')">{% csrf_token %}<button class="btn btn-outline-danger btn-sm">Close project</button></form>
+    </div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

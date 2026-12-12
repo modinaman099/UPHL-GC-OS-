@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>My tasks</h1>
+  <p class="page-sub">{{ open|length }} waiting for you. When you finish a step, the next person's task appears by itself.</p></div></div>
+<div class="card mb-3"><div class="card-body">
+  {% for t in open %}<a class="row-link" href="{% if t.handoff_key and t.link|allowed:user %}{{ t.link }}{% else %}{{ t.get_absolute_url }}{% endif %}"><div class="min-w-0"><div class="row-title text-truncate">{{ t.title }}</div>
+    <div class="small text-muted">{{ t.where }} · {{ t.source }} · due {{ t.due_at|date:"SHORT_DATETIME_FORMAT" }}{% if t.handoff_key %} · <span class="text-decoration-underline">{% if t.link %}opens the work{% endif %}</span>{% endif %}</div></div>
+    {% if t.flagged %}{% status "overdue" "Late, flagged" %}{% elif t.due_at < now %}{% status "overdue" "Late" %}{% else %}{% status "open" "Open" %}{% endif %}</a>
+  {% empty %}<p class="text-muted mb-0">Nothing to do right now.</p>{% endfor %}
+</div></div>
+{% if given %}<h2 class="h6 fw-bold">Tasks I gave to others</h2>
+<div class="card mb-3"><div class="card-body">{% for t in given %}<a class="row-link" href="{{ t.get_absolute_url }}"><span><span class="row-title">{{ t.title }}</span><span class="small text-muted d-block">{{ t.assignee }} · {{ t.where }}</span></span><span class="small text-nowrap {% if t.due_at < now %}flag{% endif %}">due {{ t.due_at|date:"SHORT_DATETIME_FORMAT" }}</span></a>{% endfor %}</div></div>{% endif %}
+{% if done %}<h2 class="h6 fw-bold">Done in the last 7 days</h2>
+<div class="card"><div class="card-body">{% for t in done %}<a class="row-link" href="{{ t.get_absolute_url }}"><span class="row-title text-truncate">{{ t.title }}</span><span class="small text-muted text-nowrap">{{ t.done_at|date:"SHORT_DATETIME_FORMAT" }}</span></a>{% endfor %}</div></div>{% endif %}
+{% endblock %}

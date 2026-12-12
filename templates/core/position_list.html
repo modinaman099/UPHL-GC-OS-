@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Positions and access</h1>
+  <p class="page-sub">What each job in the firm can see and do. A person with several positions gets all of them together.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'position_create' %}">+ New position</a></div></div>
+<div class="pos-grid">
+{% for c in cards %}{% with p=c.p %}
+  <div class="pos-card{% if not p.is_active %} inactive{% endif %}">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <h2 class="pos-name">{{ p.name }}</h2>
+      {% if p.is_active %}{% status "active" "Active" %}{% else %}{% status "grey" "Inactive" %}{% endif %}
+    </div>
+    <div class="pos-scope"><i class="bi bi-{% if p.scope == 'all' %}globe2{% elif p.scope == 'own' %}person{% else %}kanban{% endif %}" aria-hidden="true"></i> {{ p.get_scope_display }}</div>
+    <p class="pos-desc">{{ p.description|default:"No description." }}</p>
+    <div class="pos-meta">{% if p.is_system %}Full access{% else %}{{ c.perm_count }} permission{{ c.perm_count|pluralize }}{% endif %} · {{ p.dashboard_label }}</div>
+    {% if c.areas and not p.is_system %}<div class="pos-areas">{{ c.areas|join:", " }}</div>{% endif %}
+    <div class="pos-foot">
+      <span class="pos-people"><i class="bi bi-people" aria-hidden="true"></i> {{ c.people }} active {{ c.people|pluralize:"person,people" }}</span>
+      {% if p.is_system %}<span class="small text-muted"><i class="bi bi-lock" aria-hidden="true"></i> Fixed</span>
+      {% else %}<span class="d-flex gap-2">
+        <a class="btn btn-sm btn-secondary" href="{% url 'position_edit' p.pk %}">Edit</a>
+        {% if p.is_active %}<a class="btn btn-sm btn-outline-danger" href="{% url 'position_deactivate' p.pk %}">Deactivate</a>
+        {% else %}<form method="post" action="{% url 'position_activate' p.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Activate</button></form>{% endif %}
+      </span>{% endif %}
+    </div>
+  </div>
+{% endwith %}{% endfor %}
+</div>
+{% endblock %}

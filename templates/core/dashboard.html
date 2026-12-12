@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="dash-head">
+  <div>
+    <h1 class="page-title mb-1">Greetings, {{ user.first_name|default:user.username }}</h1>
+    <div class="page-sub">{% if user.is_firm_admin %}Firm overview · every project, payment and work stage{% else %}Your work across your assigned projects{% endif %}</div>
+  </div>
+  {# Typing a year fires change at "0002"; wait until the date is complete (or cleared dates are ignored). #}
+  <form class="dash-filters no-print" method="get" onchange="if (event.target.type !== 'date' || event.target.value >= '1900') this.requestSubmit()">
+    <div><label class="fl" for="f-from">From</label><input class="form-control" type="date" id="f-from" name="from" value="{{ start|date:'Y-m-d' }}"></div>
+    <div><label class="fl" for="f-to">To</label><input class="form-control" type="date" id="f-to" name="to" value="{{ end|date:'Y-m-d' }}"></div>
+    <div><label class="fl" for="f-project">Project</label>
+      <select class="form-select" id="f-project" name="project">
+        <option value="">All projects</option>
+        {% for p in project_choices %}<option value="{{ p.pk }}"{% if project and project.pk == p.pk %} selected{% endif %}>{{ p.code }} {{ p.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><button type="button" class="btn btn-secondary dash-pdf" onclick="window.print()">Download PDF</button></div>
+  </form>
+</div>
+
+<div class="kpi-grid five mb-4">
+  {% for k in kpis %}
+  {% if k.url %}<a class="kpi {{ k.style }}" href="{{ k.url }}">{% else %}<div class="kpi {{ k.style }}">{% endif %}
+    <div class="kpi-label">{{ k.label }}</div>
+    <div class="kpi-value">{{ k.value }}</div>
+    <div class="kpi-sub">{{ k.sub }}</div>
+  {% if k.url %}</a>{% else %}</div>{% endif %}
+  {% endfor %}
+</div>
+
+<div class="dash-bottom{% if not money %} single{% endif %}">
+  {% if money %}
+  <div>
+    <div class="card h-100"><div class="card-body dash-chart">
+      <div class="section-head mb-1"><h2>Money in and out by day</h2>
+        <div class="chart-legend"><span><i class="dot in"></i>In {{ money.in_total }}</span><span><i class="dot out"></i>Out {{ money.out_total }}</span></div></div>
+      <div class="text-muted mb-3">Client payments received and vendor payments made, {{ start|date:"j M Y" }} – {{ end|date:"j M Y" }}{% if project %} · {{ project.code }}{% endif %}</div>
+      <div class="chart-box">
+        {% if money.empty %}<div class="chart-note">No payments recorded in these dates</div>{% else %}
+        <span class="chart-y" style="top:3.8%">{{ money.top }}</span>
+        <span class="chart-y" style="top:51.9%">{{ money.mid }}</span>{% endif %}
+        <svg viewBox="0 0 1000 260" preserveAspectRatio="none" role="img" aria-label="Money in {{ money.in_total }}, money out {{ money.out_total }}">
+          <line class="chart-grid" x1="0" x2="1000" y1="10" y2="10" vector-effect="non-scaling-stroke"/>
+          <line class="chart-grid" x1="0" x2="1000" y1="135" y2="135" vector-effect="non-scaling-stroke"/>
+          <line class="chart-grid" x1="0" x2="1000" y1="260" y2="260" vector-effect="non-scaling-stroke"/>
+          <polygon class="chart-area" points="{{ money.in_area }}"/>
+          <polyline class="chart-in" points="{{ money.in_line }}" vector-effect="non-scaling-stroke"/>
+          <polyline class="chart-out" points="{{ money.out_line }}" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+      <div class="chart-x">{% for d in money.ticks %}<span>{{ d|date:"j M" }}</span>{% endfor %}</div>
+    </div></div>
+  </div>
+  {% endif %}
+  <div>
+    <div class="card h-100"><div class="card-body dash-panel">
+      <div class="section-head"><h2>Projects by stage</h2><a class="small" href="{% url 'project_list' %}">All projects</a></div>
+      <div class="text-muted mb-2">Open projects, by the stage they are in now</div>
+      {% for b in by_phase %}
+      <a class="bar-row text-decoration-none text-reset" href="{% url 'project_list' %}?phase={{ b.key }}">
+        <span class="name">{{ b.name }}</span><span class="bar"><span style="width: {{ b.pct }}%"></span></span><span class="fw-semibold">{{ b.count }}</span>
+      </a>
+      {% endfor %}
+      {% if status_rows %}
+      <div class="section-head mt-4"><h2>Work status</h2></div>
+      <div class="text-muted mb-2">Open and overdue now · done within the dates above</div>
+      {% for b in status_rows %}
+      <div class="bar-row"><span class="name">{{ b.name }}</span><span class="bar"><span style="width: {{ b.pct }}%"></span></span><span class="fw-semibold">{{ b.count }}</span></div>
+      {% endfor %}
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <div class="section-head mb-1"><h2>Recent files</h2></div>
+      <div class="small text-muted mb-2">Latest uploads on your projects</div>
+      {% for f in recent_files %}{% with v=f.latest %}
+      <a class="row-link align-items-center" href="{{ f.get_absolute_url }}">
+        <div class="d-flex gap-3 align-items-center min-w-0">
+          <div class="file-icon"><i class="bi bi-{{ f.icon }}" aria-hidden="true"></i></div>
+          <div class="min-w-0"><div class="row-title text-truncate">{{ f.name }}</div>
+            <div class="small text-muted text-truncate">{{ f.project.code }} · {{ v.uploaded_by }} · {{ v.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</div></div>
+        </div>
+      </a>
+      {% endwith %}{% empty %}
+      <p class="text-muted mb-0">No files yet. Open a project and use its Files tab.</p>
+      {% endfor %}
+    </div></div>
+  </div>
+{% for s in sections %}
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <div class="section-head mb-2"><h2>{{ s.label }}</h2><span class="pill">{{ s.phases }}</span></div>
+      {% if s.role == "admin" %}
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'login_request_list' %}">Login requests{% if pending_login_count %} <span class="badge bg-danger">{{ pending_login_count }}</span>{% endif %}</a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'activity_list' %}">Activity log</a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'user_list' %}">Users</a>
+      </div>
+      {% endif %}
+      {% for x in s.extras %}{% include x.template with d=x %}{% endfor %}
+      {% if s.extras and s.projects %}<div class="small text-muted text-uppercase fw-semibold mt-3 mb-1" style="letter-spacing:.07em">Projects</div>{% endif %}
+      {% for p in s.projects %}
+      <a class="row-link" href="{{ p.get_absolute_url }}">
+        <div class="min-w-0"><div class="row-title text-truncate">{{ p.code }} {{ p.name }}</div>
+          <div class="small text-muted">{{ p.client_name }}</div></div>
+        <div class="text-end flex-shrink-0">{% include "core/_phase_badges.html" %}</div>
+      </a>
+      {% empty %}
+      {% if not s.extras %}<p class="text-muted mb-0">You are not on any open project in this role yet.</p>{% endif %}
+      {% endfor %}
+    </div></div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

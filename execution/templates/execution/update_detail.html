@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+{% project_head p "execution" %}
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card"><div class="card-body">
+    <h2 class="h5">{{ up.get_kind_display }}</h2>
+    <div class="small text-muted mb-2">{{ up.created_at|date:"SHORT_DATETIME_FORMAT" }} · uploaded by {{ up.created_by }}{% if up.reported_by %} for {{ up.reported_by }}{% endif %}{% if up.work_phase %} · {{ up.work_phase }}{% endif %}</div>
+    {% if up.notes %}<p>{{ up.notes|linebreaksbr }}</p>{% endif %}
+    {% if up.task %}<p class="small">For task: <a href="{{ up.task.get_absolute_url }}">{{ up.task }}</a></p>{% endif %}
+    {% if up.submitted %}<div class="alert alert-success mb-0">Submitted.</div>
+    {% elif is_exe %}<form method="post">{% csrf_token %}<button class="btn btn-primary w-100">Submit update</button></form>
+      <p class="small text-muted mt-2 mb-0">{% if up.kind == "weekly_video" %}Add the video first.{% elif up.kind == "daily_photos" %}Add the photos first.{% else %}Add photos if you have them.{% endif %}</p>{% endif %}
+  </div></div></div>
+  <div class="col-lg-7">{% files_panel up "Photos and videos" upload_label="Add photos / video" empty="Nothing uploaded yet." %}<div class="mt-2">{% photo_gallery up %}</div></div>
+</div>
+{% endblock %}

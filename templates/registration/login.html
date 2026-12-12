@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block anon_content %}
+<div class="login-wrap"><div class="login-card">
+  <div class="d-flex align-items-center gap-2 mb-4">
+    <div class="brand-mark" aria-hidden="true"></div><div class="fs-5 fw-bold">{{ firm.name }}</div>
+  </div>
+  <div>
+    <h1 class="h5 fw-bold mb-3">Log in</h1>
+    {% if form.errors %}<div class="alert alert-danger">Username or password is wrong.</div>{% endif %}
+    <form method="post">{% csrf_token %}
+      <div class="mb-3"><label class="form-label" for="id_username">Username</label>
+        <input class="form-control" id="id_username" name="username" autocomplete="username" autocapitalize="none" required autofocus></div>
+      <div class="mb-3"><label class="form-label" for="id_password">Password</label>
+        <input class="form-control" id="id_password" name="password" type="password" autocomplete="current-password" required></div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-primary w-100">Log in</button>
+    </form>
+  </div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Search</h1>
+<form class="mb-3"><input class="form-control" name="q" value="{{ q }}" placeholder="Project, client, person, phone" aria-label="Search" autofocus></form>
+{% if q %}
+<div class="row g-3">
+  <div class="col-md-4"><h2 class="h6">Projects</h2><div class="list-group">
+    {% for p in projects %}<a class="list-group-item list-group-item-action" href="{{ p.get_absolute_url }}">{{ p }}<div class="small text-muted">{{ p.client_name }}</div></a>{% empty %}<div class="text-muted small">None</div>{% endfor %}</div></div>
+  <div class="col-md-4"><h2 class="h6">Users</h2><div class="list-group">
+    {% for u in users %}<a class="list-group-item list-group-item-action" href="{{ u.get_absolute_url }}">{{ u }}<div class="small text-muted">{{ u.role_labels|join:", " }}</div></a>{% empty %}<div class="text-muted small">None</div>{% endfor %}</div></div>
+  <div class="col-md-4"><h2 class="h6">Employees</h2><div class="list-group">
+    {% for e in employees %}<a class="list-group-item list-group-item-action" href="{% url 'employee_edit' e.pk %}">{{ e }}<div class="small text-muted">{{ e.designation }} · team of {{ e.team_owner }}</div></a>{% empty %}<div class="text-muted small">None</div>{% endfor %}</div></div>
+</div>
+{% endif %}
+{% endblock %}

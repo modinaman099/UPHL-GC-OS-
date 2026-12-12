@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+{% project_head p "design" %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h2 class="h5 mb-0">{{ d }}</h2><div class="small text-muted">{{ d.get_kind_display }} · {% status d.status d.get_status_display %}{% if d.issued_at %} · issued {{ d.issued_at|date }}{% endif %}</div></div>
+  {% if can_edit %}<div class="action-bar"><a class="btn btn-sm btn-outline-primary" href="{% url 'drawing_edit' d.pk %}">Edit</a>
+    {% if d.status == "draft" %}<form method="post" action="{% url 'drawing_issue' d.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary">Issue drawing</button></form>{% endif %}</div>{% endif %}
+</div>
+{% if d.notes %}<p>{{ d.notes|linebreaksbr }}</p>{% endif %}
+{% files_panel d "Drawing files" empty="Upload the PDF, DWG or DXF. A new revision of the same file goes in as a new version." %}
+{% endblock %}

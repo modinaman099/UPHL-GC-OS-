@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "pricing" %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div class="min-w-0"><a class="small" href="{% url 'pricing' p.pk %}"><i class="bi bi-arrow-left"></i> All items</a>
+    <h2 class="h5 mb-0">{{ item.description }}</h2>
+    <div class="small text-muted">{{ item.quantity|floatformat:"-3" }} {{ item.unit }} · {{ item.get_kind_display }} item{% if item.brand %} · {{ item.brand }}{% endif %}{% if item.category %} · {{ item.category }}{% endif %}</div>
+    {% if item.specification %}<div class="small">{{ item.specification }}</div>{% endif %}
+    {% for label, value in extra %}<div class="small"><strong>{{ label }}:</strong> {{ value }}</div>{% endfor %}
+  </div>
+  {% if can_price %}<a class="btn btn-sm btn-outline-primary" href="{% url 'vendor_create' %}?for_item={{ item.pk }}">Find a new vendor</a>{% endif %}
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <div class="section-head mb-2"><h2>Compare prices</h2><span class="small text-muted">Total = whole quantity incl. GST and delivery</span></div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Seller</th><th>Source</th><th class="text-end">Per {{ item.unit }} (excl. GST)</th><th class="text-end">GST</th><th class="text-end">Delivery</th><th class="text-end">Total</th><th>Days</th><th>Date</th><th></th></tr></thead>
+    <tbody>{% for q in quotes %}
+      <tr class="{% if q.selected %}table-success{% elif q == best %}table-light{% endif %}">
+        <td>{% if q.vendor and can_view_vendors %}<a href="{{ q.vendor.get_absolute_url }}">{{ q.seller }}</a>{% else %}{{ q.seller }}{% endif %}
+          {% if q.approximate %} <span class="pill">approx.</span>{% endif %}{% if q.source_link %} <a href="{{ q.source_link }}" target="_blank" rel="noopener noreferrer" aria-label="Source link"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+          {% if q.notes %}<div class="small text-muted">{{ q.notes|truncatechars:80 }}</div>{% endif %}</td>
+        <td class="small">{{ q.get_source_display }}</td>
+        <td class="text-end money">{{ q.unit_price_ex_gst|inr }}</td>
+        <td class="text-end">{{ q.gst_rate|floatformat:"-2" }}%</td>
+        <td class="text-end money">{% if q.delivery_included %}incl.{% else %}{{ q.delivery_charge|inr }}{% endif %}</td>
+        <td class="text-end money fw-semibold">{{ q.landed_total|inr }}{% if q == best %}<div class="small text-success">lowest</div>{% endif %}</td>
+        <td>{{ q.lead_time_days|default:"-" }}</td><td class="text-nowrap">{{ q.quoted_on|date }}</td>
+        <td class="text-nowrap">{% if can_price %}{% if not q.selected %}<form method="post" action="{% url 'quote_select' q.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Choose</button></form>{% else %}<span class="st st-green">Chosen</span>{% endif %}
+          <form method="post" action="{% url 'quote_delete' q.pk %}" class="d-inline" onsubmit="return confirm('Delete this price?')">{% csrf_token %}<button class="btn btn-sm btn-link text-danger" aria-label="Delete price"><i class="bi bi-trash"></i></button></form>{% elif q.selected %}<span class="st st-green">Chosen</span>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="9" class="text-muted">No prices yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+
+<div class="row g-3">
+  {% if form %}
+  <div class="col-lg-6" id="add-quote"><div class="card"><div class="card-body">
+    <h2 class="h6 fw-bold">Add a price</h2>
+    <p class="small text-muted">{% if item.kind == "standard" %}Standard item: record the lowest price you found online, with the seller and link.{% else %}Variable item: use past prices below as a guide; the vendor confirms the final price.{% endif %}</p>
+    <form method="post">{% include "core/_form.html" %}<button class="btn btn-primary">Save price</button></form>
+  </div></div></div>
+  {% endif %}
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h2 class="h6 fw-bold">Past prices for similar items</h2>
+    <p class="small text-muted">From the firm's earlier projects. A guide only.</p>
+    {% for r in past %}
+    <div class="row-link"><div class="min-w-0"><div class="row-title text-truncate">{{ r.description }}{% if r.approximate %} <span class="pill">approx.</span>{% endif %}</div>
+      <div class="small text-muted">{{ r.vendor }} · {{ r.project }} · {{ r.source }} · {{ r.date|date }}</div></div>
+      <span class="money text-nowrap">{{ r.rate|inr }} / {{ r.unit }}</span></div>
+    {% empty %}<p class="text-muted mb-0">No similar items in past projects.</p>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

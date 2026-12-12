@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1>
+  <p class="page-sub">{{ total }} record(s) across all projects · view only · <a href="{% url 'overview' %}">Overview</a></p></div></div>
+<div class="area-kpis">
+  <a class="kpi{% if not state %} on{% endif %}" href="?{{ base_query }}"><div class="kpi-label">All</div><div class="kpi-value">{{ total }}</div></a>
+  {% for v, l in states %}<a class="kpi{% if v == 'overdue' and counts|get_item:v %} warn{% endif %}{% if state == v %} on{% endif %}" href="?{{ base_query }}{% if base_query %}&{% endif %}state={{ v }}">
+    <div class="kpi-label">{{ l }}</div><div class="kpi-value">{{ counts|get_item:v }}</div></a>{% endfor %}
+</div>
+<div class="filter-card">
+<form class="filters" onchange="this.requestSubmit()">
+  {% if state %}<input type="hidden" name="state" value="{{ state }}">{% endif %}
+  <div><label class="fl" for="f-from">From</label><input class="form-control" id="f-from" type="date" name="date_from" value="{{ g.date_from }}"></div>
+  <div><label class="fl" for="f-to">To</label><input class="form-control" id="f-to" type="date" name="date_to" value="{{ g.date_to }}"></div>
+  <div><label class="fl" for="f-project">Project</label><select class="form-select" id="f-project" name="project"><option value="">All projects</option>
+    {% for p in projects %}<option value="{{ p.pk }}" {% if g.project == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.code }} {{ p.name }}</option>{% endfor %}</select></div>
+  <button class="visually-hidden">Filter</button>
+</form>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Record</th><th>Project</th><th>Person</th><th>Date</th><th>Due</th><th>Status</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td><a class="cell-main" href="{{ r.url }}">{{ r.title }}</a><div class="cell-sub">{{ r.kind }}</div></td>
+      <td class="text-nowrap">{{ r.project.code|default:"-" }}</td>
+      <td>{% if r.person %}<a href="{% url 'user_detail' r.person.pk %}">{{ r.person }}</a>{% else %}-{% endif %}</td>
+      <td class="text-nowrap">{{ r.when|date:"d/m/Y" }}</td>
+      <td class="text-nowrap {% if r.state == 'overdue' %}flag{% endif %}">{{ r.due|date:"d/m/Y"|default:"-" }}</td>
+      <td>{% if r.state == "overdue" %}{% status "overdue" "Overdue" %} {% elif r.state == "approval" %}{% status "pending" "Waiting for approval" %} {% endif %}{% status r.status r.status_label %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Nothing for these filters.</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+<div class="card"><div class="card-body">
+  <div class="section-head mb-2"><h2>People in this area</h2><span class="pill">{{ people|length }}</span></div>
+  {% for u in people %}<a class="row-link" href="{% url 'user_detail' u.pk %}"><span><span class="row-title">{{ u }}</span>
+      <span class="small text-muted d-block">{{ u.username }}{% if not u.is_active %} · login disabled{% endif %}</span></span>
+    <span class="small text-nowrap">{{ u.open_tasks }} open · <span class="{% if u.overdue_tasks %}flag{% endif %}">{{ u.overdue_tasks }} overdue</span> · {{ u.done_tasks }} done</span></a>
+  {% empty %}<p class="text-muted mb-0">Nobody holds a position in this area.</p>{% endfor %}
+</div></div>
+{% endblock %}

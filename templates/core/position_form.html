@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><a class="small" href="{% url 'position_list' %}"><i class="bi bi-arrow-left"></i> Positions and access</a>
+  <h1>{% if pos %}Edit {{ pos.name }}{% else %}New position{% endif %}</h1></div></div>
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-md-6">{% include "core/_field.html" with field=form.name %}</div>
+    <div class="col-md-6">{% include "core/_field.html" with field=form.role %}</div>
+    <div class="col-12">{% include "core/_field.html" with field=form.description %}</div>
+    <div class="col-12"><label class="form-label fw-semibold">Scope</label>
+      <div class="d-flex flex-wrap gap-3">{% for r in form.scope %}<label class="form-check">{{ r.tag }} {{ r.choice_label }}</label>{% endfor %}</div>
+      <div class="form-text">All projects: sees every project. Assigned: only projects they are put on. Own work: assigned projects, and their lists show only their own work.</div></div>
+  </div>
+  <h2 class="h6 fw-bold mt-4 mb-2">Permissions</h2>
+  <div class="table-responsive"><table class="table perm-table mb-0">
+    <thead><tr><th>Area</th><th class="text-center">View</th><th class="text-center">Create</th><th class="text-center">Edit</th><th class="text-center">Approve</th></tr></thead>
+    <tbody>{% for area, perms in groups %}<tr><td class="fw-semibold">{{ area }}</td>
+      {% for perm, label, on in perms %}<td class="text-center"><input class="form-check-input" type="checkbox" name="perm" value="{{ perm }}" aria-label="{{ area }}: {{ label }}" {% if on %}checked{% endif %}></td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Save position</button><a class="btn btn-secondary" href="{% url 'position_list' %}">Cancel</a></div>
+</div></form>
+{% endblock %}

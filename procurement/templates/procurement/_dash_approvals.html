@@ -1,0 +1,1 @@
+<div class="mb-2">{% for b in d.boqs %}<a class="row-link" href="{{ b.get_absolute_url }}"><span class="row-title">BOQ rev {{ b.revision }} · {{ b.project.code }}</span>{% status "pending" "Needs your approval" %}</a>{% endfor %}</div>

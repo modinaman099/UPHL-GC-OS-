@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Logins</h1><a class="btn btn-primary btn-sm" href="{% url 'user_create' %}">Add login</a>
+</div>
+<form class="mb-3"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by name or username" aria-label="Search users"></form>
+<div class="table-responsive"><table class="table table-sm bg-white">
+  <thead><tr><th>Name</th><th>Username</th><th>Positions</th><th>Login</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr><td><a href="{{ u.get_absolute_url }}">{{ u }}</a></td><td>{{ u.username }}</td>
+    <td>{% for r in u.user_roles.all %}<span class="badge text-bg-secondary me-1">{{ r.position|default:r.get_role_display }}</span>{% endfor %}</td>
+    <td>{% if u.is_active %}Active{% else %}<span class="text-danger">Disabled</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+{% project_head p "orders" %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h2 class="h5 mb-0">{{ po.number }} · {% if can_view_vendors %}<a href="{{ po.vendor.get_absolute_url }}">{{ po.vendor }}</a>{% else %}{{ po.vendor }}{% endif %}</h2>
+    <div class="small text-muted">{% status po.status po.get_status_display %} · ordered {{ po.order_date|date }}{% if po.expected_date %} · expected {{ po.expected_date|date }}{% endif %} · by {{ po.created_by }}</div></div>
+  {% if can_edit %}<form method="post" action="{% url 'po_status' po.pk %}" class="action-bar">{% csrf_token %}
+    {% if po.status == "draft" %}<button class="btn btn-sm btn-primary" name="status" value="sent">Mark sent to vendor</button>{% endif %}
+    {% if po.status == "sent" or po.status == "draft" %}<button class="btn btn-sm btn-outline-primary" name="status" value="confirmed">Vendor confirmed</button>{% endif %}
+    {% if po.status == "confirmed" or po.status == "part_delivered" or po.status == "sent" %}<button class="btn btn-sm btn-outline-primary" name="status" value="delivered">Mark fully delivered</button>{% endif %}
+    {% if po.status != "cancelled" and po.status != "delivered" and po.status != "part_delivered" %}<button class="btn btn-sm btn-outline-danger" name="status" value="cancelled" onclick="return confirm('Cancel this order?')">Cancel order</button>{% endif %}
+  </form>{% endif %}
+</div>
+{% if po.notes %}<p>{{ po.notes|linebreaksbr }}</p>{% endif %}
+<div class="table-responsive"><table class="table table-sm">
+  <thead><tr><th>Description</th><th class="text-end">Qty</th><th class="text-end">Received</th><th class="text-end">Rate</th><th class="text-end">Amount</th><th class="text-end">GST</th></tr></thead>
+  <tbody>{% for ln in lines %}<tr><td>{{ ln.description }}{% if ln.hsn %} <span class="small text-muted">HSN {{ ln.hsn }}</span>{% endif %}</td>
+    <td class="text-end">{{ ln.quantity|floatformat:"-3" }} {{ ln.unit }}</td><td class="text-end">{% if ln.received is not None %}{{ ln.received|floatformat:"-3" }}{% else %}-{% endif %}</td>
+    <td class="text-end money">{{ ln.rate|inr }}</td><td class="text-end money">{{ ln.amount|inr }}</td><td class="text-end money">{{ ln.gst_amount|inr }}</td></tr>{% endfor %}</tbody>
+  <tfoot class="fw-semibold"><tr><td colspan="4">Total {{ t.subtotal|inr }} + GST {{ t.gst|inr }}</td><td colspan="2" class="text-end money">{{ t.total|inr }}</td></tr></tfoot>
+</table></div>
+<div class="row g-3">
+  <div class="col-lg-6">{% files_panel po "Order documents" empty="PO copy, vendor confirmation, delivery challans." %}</div>
+  {% if bills is not None %}<div class="col-lg-6"><div class="card"><div class="card-body"><h3 class="h6 fw-bold">Bills against this order</h3>
+    {% for b in bills %}<a class="row-link" href="{{ b.get_absolute_url }}"><span class="row-title">{{ b.bill_number }} · {{ b.bill_date|date }}</span>{% status b.status b.get_status_display %}</a>{% empty %}<p class="text-muted mb-0">None yet.</p>{% endfor %}</div></div></div>{% endif %}
+</div>
+{% endblock %}

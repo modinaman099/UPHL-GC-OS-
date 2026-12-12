@@ -1,0 +1,2 @@
+<div class="d-flex flex-wrap gap-2 align-items-center mt-2"><a class="btn btn-sm btn-outline-primary" href="{% url 'request_new' %}?role={{ d.role }}"><i class="bi bi-send"></i> Request work</a>
+{% if d.open %}<a class="small" href="{% url 'request_list' %}?status=open">{{ d.open }} open request(s){% if d.delivered %}, {{ d.delivered }} delivered to check{% endif %}</a>{% endif %}</div>

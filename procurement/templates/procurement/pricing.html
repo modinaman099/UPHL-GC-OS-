@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "pricing" %}
+{% if list_status != "submitted" %}<div class="alert alert-warning">The list of quantity has not been submitted to procurement yet.</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card"><div class="card-body">
+      <div class="section-head mb-2"><h2>Prices per item</h2><span class="pill">{{ priced }} of {{ items|length }} chosen</span></div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Item</th><th>Kind</th><th class="text-end">Prices</th><th class="text-end">Lowest total</th><th>Chosen</th></tr></thead>
+        <tbody>{% for i in items %}
+          <tr><td><a href="{% url 'item_detail' i.pk %}">{{ i.description }}</a><div class="small text-muted">{{ i.quantity|floatformat:"-3" }} {{ i.unit }}</div></td>
+            <td>{{ i.get_kind_display }}</td><td class="text-end">{{ i.quote_count }}</td>
+            <td class="text-end money">{% if i.best %}{{ i.best.landed_total|inr }}<div class="small text-muted">{{ i.best.seller }}</div>{% else %}-{% endif %}</td>
+            <td>{% if i.chosen %}<i class="bi bi-check-circle-fill text-success"></i> {{ i.chosen.seller }}{% else %}<span class="text-muted">-</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted">No items in the list of quantity yet.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card"><div class="card-body">
+      <h2 class="h6 fw-bold">BOQ</h2>
+      {% for b in boqs %}<a class="row-link" href="{{ b.get_absolute_url }}"><span class="row-title">Revision {{ b.revision }}</span>{% status b.status b.get_status_display %}</a>{% empty %}<p class="text-muted">No BOQ yet.</p>{% endfor %}
+      {% if can_price and not has_draft %}
+      <form method="post" action="{% url 'boq_build' p.pk %}" class="mt-2">{% csrf_token %}
+        <label class="form-label small" for="markup">Markup % (optional)</label>
+        <div class="d-flex gap-2"><input class="form-control" id="markup" name="markup" type="number" step="0.01" value="0">
+        <button class="btn btn-primary text-nowrap">Build BOQ</button></div>
+        <div class="form-text">Uses the chosen price of each item. Items without a price get rate 0 for you to fill in.</div>
+      </form>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

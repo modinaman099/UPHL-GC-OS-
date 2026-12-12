@@ -1,0 +1,6 @@
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Request</th><th>Service</th>{% if not hide_project %}<th>Project</th>{% endif %}<th>Asked by</th><th>Deadline</th><th>Status</th></tr></thead>
+  <tbody>{% for r in reqs %}<tr><td><a class="fw-semibold" href="{% if provider %}{{ r.get_provider_url }}{% else %}{{ r.get_absolute_url }}{% endif %}">{{ r.title }}</a><div class="small text-muted">{{ r.created_at|date }}</div></td>
+    <td>{{ r.service }}</td>{% if not hide_project %}<td>{{ r.project.code|default:"Tender stage" }}</td>{% endif %}<td>{{ r.requested_by }}</td><td class="text-nowrap">{{ r.deadline|date }}</td><td>{% status r.status r.get_status_display %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">No requests.</td></tr>{% endfor %}</tbody>
+</table></div>

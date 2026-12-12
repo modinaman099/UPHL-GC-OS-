@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "requests" %}
+<div class="d-flex justify-content-end mb-2"><a class="btn btn-sm btn-primary" href="{% url 'request_new' %}?project={{ p.pk }}">+ Request work</a></div>
+{% include "workrequests/_table.html" with hide_project=True %}
+{% endblock %}

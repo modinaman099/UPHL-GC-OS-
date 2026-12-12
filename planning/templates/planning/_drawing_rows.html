@@ -1,0 +1,4 @@
+{% for d in drawings %}
+<a class="row-link" href="{{ d.get_absolute_url }}"><div class="min-w-0"><div class="row-title text-truncate">{{ d }}</div>
+  <div class="small text-muted">{{ d.created_by }} · {{ d.created_at|date }}</div></div>{% status d.status d.get_status_display %}</a>
+{% empty %}<p class="text-muted mb-0">No drawings yet.</p>{% endfor %}

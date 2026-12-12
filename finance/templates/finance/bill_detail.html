@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load files_tags %}
+{% block content %}
+{% project_head p "finance" %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h2 class="h5 mb-0">{{ b.vendor }} · bill {{ b.bill_number }}</h2>
+    <div class="small text-muted">{% status b.status b.get_status_display %} · dated {{ b.bill_date|date }}{% if b.due_date %} · due {{ b.due_date|date }}{% endif %}
+      · place of supply {{ b.get_place_of_supply_display }}{% if b.po %} · <a href="{{ b.po.get_absolute_url }}">{{ b.po.number }}</a>{% endif %}
+      · vendor GSTIN {{ b.vendor.gstin|default:"not recorded" }}</div></div>
+  {% if can_bill %}<form method="post" action="{% url 'bill_action' b.pk %}" class="action-bar">{% csrf_token %}
+    {% if b.status == "received" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'bill_edit' b.pk %}">Edit</a><button class="btn btn-sm btn-primary" name="action" value="verify">Mark verified</button>{% endif %}
+    {% if b.status == "verified" %}<button class="btn btn-sm btn-primary" name="action" value="request">Ask finance to pay</button>{% endif %}
+    {% if b.status == "received" or b.status == "verified" or b.status == "payment_requested" %}<button class="btn btn-sm btn-outline-danger" name="action" value="dispute">Dispute</button>{% endif %}
+    {% if b.status == "disputed" %}<button class="btn btn-sm btn-outline-secondary" name="action" value="undispute">Reopen</button>{% endif %}
+  </form>{% endif %}
+</div>
+<div class="table-responsive"><table class="table table-sm">
+  <thead><tr><th>Description</th><th>HSN/SAC</th><th class="text-end">Qty</th><th class="text-end">Rate</th><th class="text-end">Taxable</th><th class="text-end">GST %</th><th class="text-end">CGST</th><th class="text-end">SGST</th><th class="text-end">IGST</th><th class="text-end">Total</th></tr></thead>
+  <tbody>{% for ln in lines %}<tr><td>{{ ln.description }}</td><td>{{ ln.hsn_sac }}</td><td class="text-end">{{ ln.quantity|floatformat:"-3" }} {{ ln.unit }}</td><td class="text-end money">{{ ln.rate|inr }}</td>
+    <td class="text-end money">{{ ln.taxable|inr }}</td><td class="text-end">{{ ln.gst_rate|floatformat:"-2" }}</td><td class="text-end money">{{ ln.cgst|inr }}</td><td class="text-end money">{{ ln.sgst|inr }}</td><td class="text-end money">{{ ln.igst|inr }}</td><td class="text-end money">{{ ln.total|inr }}</td></tr>{% endfor %}</tbody>
+  <tfoot class="fw-semibold"><tr><td colspan="4">Total</td><td class="text-end money">{{ t.taxable|inr }}</td><td></td><td class="text-end money">{{ t.cgst|inr }}</td><td class="text-end money">{{ t.sgst|inr }}</td><td class="text-end money">{{ t.igst|inr }}</td><td class="text-end money">{{ t.total|inr }}</td></tr>
+    <tr><td colspan="9">Paid</td><td class="text-end money">{{ t.paid|inr }}</td></tr><tr><td colspan="9">Balance due</td><td class="text-end money">{{ t.balance|inr }}</td></tr></tfoot>
+</table></div>
+<div class="row g-3">
+  <div class="col-lg-6">{% files_panel b "Bill copy" tag="bill" empty="Upload the vendor's bill (PDF or photo)." upload_label="Upload bill" %}</div>
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h3 class="h6 fw-bold">Payments</h3>
+    {% for pay in payments %}
+    <div class="row-link"><div><div class="row-title money">{{ pay.amount|inr }} · {{ pay.get_mode_display }}</div>
+      <div class="small text-muted">{{ pay.paid_on|date }}{% if pay.reference %} · {{ pay.reference }}{% endif %} · {{ pay.recorded_by }}</div></div>
+      <div class="text-end small">{% files_panel pay "Proof" upload_label="Add proof" empty="No proof yet." %}</div></div>
+    {% empty %}<p class="text-muted">No payments yet.</p>{% endfor %}
+    {% if pay_form %}<hr><h3 class="h6">Record a payment</h3>
+      <form method="post" action="{% url 'bill_pay' b.pk %}">{% include "core/_form.html" with form=pay_form %}<button class="btn btn-primary">Record payment</button></form>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

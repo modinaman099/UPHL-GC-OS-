@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "pricing" %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h2 class="h5 mb-0">BOQ revision {{ b.revision }}</h2>
+    <div class="small text-muted">{% status b.status b.get_status_display %} · built by {{ b.created_by }} on {{ b.created_at|date }}{% if b.markup_percent %} · markup {{ b.markup_percent }}%{% endif %}
+      {% if b.submitted_at %} · submitted by {{ b.submitted_by }} on {{ b.submitted_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}</div></div>
+  <div class="action-bar">
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'boq_export' b.pk %}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    {% if editable %}<form method="post" action="{% url 'boq_submit' b.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary">Submit for approval</button></form>{% endif %}
+  </div>
+</div>
+<div class="kpi-grid mb-3">
+  <div class="kpi"><div class="kpi-label">Lines</div><div class="kpi-value">{{ totals.count }}</div><div class="kpi-sub">{% if totals.unpriced %}<span class="flag">{{ totals.unpriced }} without a rate</span>{% else %}all priced{% endif %}</div></div>
+  <div class="kpi"><div class="kpi-label">Subtotal</div><div class="kpi-value money">{{ totals.subtotal|inr_short }}</div><div class="kpi-sub money">{{ totals.subtotal|inr }}</div></div>
+  <div class="kpi"><div class="kpi-label">GST</div><div class="kpi-value money">{{ totals.gst|inr_short }}</div><div class="kpi-sub money">{{ totals.gst|inr }}</div></div>
+  <div class="kpi dark"><div class="kpi-label">Total</div><div class="kpi-value money">{{ totals.total|inr_short }}</div><div class="kpi-sub money">{{ totals.total|inr }}</div></div>
+</div>
+{% if can_decide %}
+<div class="card mb-3 border-warning"><div class="card-body">
+  <h3 class="h6 fw-bold">Your decision</h3>
+  <form method="post" action="{% url 'boq_decide' b.pk %}">{% csrf_token %}
+    <textarea class="form-control mb-2" name="comment" rows="2" placeholder="Comment (required when sending back)" aria-label="Comment"></textarea>
+    <div class="action-bar"><button class="btn btn-success" name="action" value="approve">Approve BOQ</button>
+      <button class="btn btn-outline-danger" name="action" value="reject">Send back for changes</button></div>
+  </form>
+</div></div>
+{% endif %}
+{% for a in approvals %}<div class="small mb-2">{% status a.decision a.get_decision_display %} by {{ a.by }} on {{ a.at|date:"SHORT_DATETIME_FORMAT" }}{% if a.comment %}: {{ a.comment }}{% endif %}</div>{% endfor %}
+{% if formset %}
+<form method="post">{% csrf_token %}{{ formset.management_form }}
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Description</th><th>Unit</th><th class="text-end">Qty</th><th class="text-end">Rate</th><th class="text-end">GST %</th><th>Remove</th></tr></thead>
+    <tbody>{% for form in formset %}<tr class="{% if not form.instance.rate %}table-warning{% endif %}">{{ form.id }}
+      <td>{{ form.description }}</td><td style="width:90px">{{ form.unit }}</td><td style="width:110px">{{ form.quantity }}</td>
+      <td style="width:140px">{{ form.rate }}</td><td style="width:90px">{{ form.gst_rate }}</td><td>{{ form.DELETE }}</td></tr>
+      {% if form.errors %}<tr><td colspan="6" class="text-danger small">{{ form.errors }}</td></tr>{% endif %}{% endfor %}</tbody>
+  </table></div>
+  <button class="btn btn-primary">Save changes</button>
+</form>
+{% else %}
+<div class="table-responsive"><table class="table table-sm">
+  <thead><tr><th>#</th><th>Description</th><th>Vendor</th><th>Unit</th><th class="text-end">Qty</th><th class="text-end">Rate</th><th class="text-end">Amount</th><th class="text-end">GST</th></tr></thead>
+  <tbody>{% for ln in lines %}<tr><td>{{ forloop.counter }}</td><td>{{ ln.description }}</td><td class="small">{{ ln.vendor|default:"-" }}</td><td>{{ ln.unit }}</td>
+    <td class="text-end">{{ ln.quantity|floatformat:"-3" }}</td><td class="text-end money">{{ ln.rate|inr }}</td><td class="text-end money">{{ ln.amount|inr }}</td>
+    <td class="text-end money">{{ ln.gst_amount|inr }} <span class="small text-muted">({{ ln.gst_rate|floatformat:"-2" }}%)</span></td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

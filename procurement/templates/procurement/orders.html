@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+{% project_head p "orders" %}
+<div class="card mb-3"><div class="card-body">
+  <div class="section-head mb-2"><h2>Purchase orders</h2>
+    {% if can_order %}<form class="d-flex gap-2" action="{% url 'po_create' p.pk %}">
+      <select class="form-select form-select-sm" name="vendor" aria-label="Vendor" required><option value="">Choose vendor…</option>{% for v in vendors %}<option value="{{ v.pk }}">{{ v }}</option>{% endfor %}</select>
+      <button class="btn btn-sm btn-primary text-nowrap">+ New order</button></form>{% endif %}</div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Order</th><th>Date</th><th>Expected</th><th class="text-end">Total</th><th>Status</th></tr></thead>
+    <tbody>{% for po, t in pos %}<tr><td><a class="fw-semibold" href="{{ po.get_absolute_url }}">{{ po.number }}</a><div class="small text-muted">{{ po.vendor }}</div></td>
+      <td>{{ po.order_date|date }}</td><td>{{ po.expected_date|date|default:"-" }}</td><td class="text-end money">{{ t.total|inr }}</td><td>{% status po.status po.get_status_display %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No orders yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% for x in extras %}{% include x.template with d=x %}{% endfor %}
+<div class="card"><div class="card-body">
+  <div class="section-head mb-2"><h2>Material requests</h2>{% if can_request %}<a class="btn btn-sm btn-primary" href="{% url 'mreq_create' p.pk %}">+ Ask for material</a>{% endif %}</div>
+  <p class="small text-muted">Broken or extra material from the site, and repairs after handoff.</p>
+  {% for mr in requests %}<a class="row-link" href="{{ mr.get_absolute_url }}"><div class="min-w-0"><div class="row-title text-truncate">{{ mr }}</div>
+    <div class="small text-muted">{{ mr.quantity|floatformat:"-3" }} {{ mr.unit }} · needed by {{ mr.needed_by|date }} · {{ mr.raised_by }}</div></div>{% status mr.status mr.get_status_display %}</a>
+  {% empty %}<p class="text-muted mb-0">No requests.</p>{% endfor %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,1 @@
+{% for ph in p.active_phases %}<span class="badge text-bg-primary me-1">Phase {{ ph.number }}: {{ ph.get_number_display }}</span>{% empty %}<span class="text-muted small">No active phase</span>{% endfor %}

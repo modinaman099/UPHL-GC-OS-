@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>{{ target }}</h1>
+  <p class="page-sub">{{ target.username }}{% if target.email %} · {{ target.email }}{% endif %}{% if target.phone %} · {{ target.phone }}{% endif %} · {% if target.is_active %}login active{% else %}<span class="text-danger">login disabled</span>{% endif %}</p>
+  <div class="mt-2">{% for p in target.positions %}<span class="badge text-bg-secondary me-1">{{ p.name }}</span>{% empty %}<span class="text-muted small">No positions</span>{% endfor %}</div>
+  {% if employee %}<div class="small text-muted mt-1">{{ employee.designation|default:employee.get_team_role_display }} · team of {{ employee.team_owner }}</div>{% endif %}</div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{% url 'user_edit' target.pk %}">Edit positions and details</a>
+    <a class="btn btn-outline-danger" href="{% url 'user_reset_password' target.pk %}">Set new password</a>
+  </div></div>
+
+<div class="area-kpis">
+  <a class="kpi{% if tab == 'pending' %} on{% endif %}" href="?work=pending"><div class="kpi-label">Pending</div><div class="kpi-value">{{ work_counts.pending }}</div></a>
+  <a class="kpi{% if work_counts.overdue %} warn{% endif %}" href="?work=pending"><div class="kpi-label">Overdue</div><div class="kpi-value">{{ work_counts.overdue }}</div></a>
+  <a class="kpi{% if tab == 'done' %} on{% endif %}" href="?work=done"><div class="kpi-label">Completed</div><div class="kpi-value">{{ work_counts.done }}</div></a>
+  <a class="kpi{% if tab == 'all' %} on{% endif %}" href="?work=all"><div class="kpi-label">All assigned</div><div class="kpi-value">{{ work_counts.all }}</div></a>
+</div>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Work</th><th>Project</th><th>Assigned</th><th>Due</th><th>Completed</th><th>Status</th></tr></thead>
+  <tbody>{% for w in work %}<tr><td><a class="cell-main" href="{{ w.url }}">{{ w.title }}</a><div class="cell-sub">{{ w.kind }}</div></td>
+    <td class="text-nowrap">{{ w.project.code }}</td><td class="text-nowrap">{{ w.assigned|date:"SHORT_DATETIME_FORMAT" }}</td>
+    <td class="text-nowrap {% if w.state == 'overdue' %}flag{% endif %}">{% if w.kind == "Task" %}{{ w.due|date:"SHORT_DATETIME_FORMAT" }}{% else %}{{ w.due|date }}{% endif %}</td>
+    <td class="text-nowrap">{{ w.done|date:"SHORT_DATETIME_FORMAT"|default:"-" }}</td>
+    <td>{% if w.state == "overdue" %}{% status "overdue" "Overdue" %}{% elif w.state == "done" %}{% status "done" "Done" %}{% else %}{% status "open" "Pending" %}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Nothing here.</td></tr>{% endfor %}</tbody>
+</table></div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="section-head mb-2"><h2>Files uploaded</h2><span class="pill">{{ files|length }}</span></div>
+    {% for v in files %}<a class="row-link" href="{{ v.file.get_absolute_url }}"><span><span class="row-title">{{ v.original_name }}</span>
+      <span class="small text-muted d-block">{{ v.file.project.code|default:"No project" }} · version {{ v.number }}</span></span>
+      <span class="small text-nowrap">{{ v.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</span></a>{% empty %}<p class="text-muted mb-0">No uploads.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="section-head mb-2"><h2>Login history</h2></div>
+    {% for e in logins %}<div class="row-link"><span>{{ e.get_kind_display }}<span class="small text-muted d-block">{{ e.ip|default:"" }}</span></span>
+      <span class="small text-nowrap">{{ e.at|date:"SHORT_DATETIME_FORMAT" }}</span></div>{% empty %}<p class="text-muted mb-0">No logins recorded yet.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="section-head mb-2"><h2>Projects</h2></div>
+    {% for a in assignments %}<a class="row-link {% if not a.is_active %}text-muted{% endif %}" href="{{ a.project.get_absolute_url }}"><span><span class="row-title">{{ a.project }}</span>
+      <span class="small text-muted d-block">{{ a.get_role_display }}</span></span><span class="small text-nowrap">{{ a.start_date|date }} – {{ a.end_date|date|default:"now" }}</span></a>
+    {% empty %}<p class="text-muted mb-0">Not on any project.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="section-head mb-2"><h2>Work requested</h2></div>
+    {% for w in requests %}<a class="row-link" href="{{ w.get_absolute_url }}"><span><span class="row-title">{{ w.title }}</span><span class="small text-muted d-block">{{ w.provider }} · due {{ w.deadline|date }}</span></span>{% status w.status w.get_status_display %}</a>
+    {% empty %}<p class="text-muted mb-0">None.</p>{% endfor %}
+  </div></div></div>
+</div>
+<h2 class="h6 fw-bold mt-4">Recent activity</h2>
+{% include "core/_activity_rows.html" with rows=activity show_project=True %}
+{% endblock %}

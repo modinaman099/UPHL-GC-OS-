@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>{% if user.is_firm_admin %}All employees{% else %}My team{% endif %}</h1>
+  <p class="page-sub">{{ employees|length }} person(s){% if user.is_firm_admin %} · positions, logins and login requests{% else %} · add people to your team; the admin approves logins{% endif %}</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'employee_create' %}">+ Add employee</a></div></div>
+
+{% if pending_requests %}
+<div class="card mb-3 border-warning-subtle"><div class="card-body">
+  <div class="section-head mb-2"><h2>Login requests waiting for you</h2><span class="pill">{{ pending_requests|length }}</span></div>
+  {% for lr in pending_requests %}
+  <div class="row-link"><span><span class="row-title">{{ lr.employee }}</span>
+    <span class="small text-muted d-block">Asked by {{ lr.requested_by }} on {{ lr.created_at|date:"SHORT_DATETIME_FORMAT" }} · {{ lr.role_labels|join:", " }}</span></span>
+    <a class="btn btn-sm btn-primary align-self-center" href="{% url 'login_request_decide' lr.pk %}">Approve or reject</a></div>
+  {% endfor %}
+</div></div>
+{% endif %}
+
+<div class="filter-card">
+{% if user.is_firm_admin %}
+<form class="filters" onchange="this.requestSubmit()">
+  <div><label class="fl" for="f-q">Search</label><input class="form-control" id="f-q" name="q" value="{{ g.q }}" placeholder="Name, phone, email, username"></div>
+  <div><label class="fl" for="f-pos">Position</label><select class="form-select" id="f-pos" name="position"><option value="">Any</option>
+    {% for p in positions %}<option value="{{ p.pk }}" {% if g.position == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}{% if not p.is_active %} (inactive){% endif %}</option>{% endfor %}</select></div>
+  <div><label class="fl" for="f-proj">Project</label><select class="form-select" id="f-proj" name="project"><option value="">Any</option>
+    {% for p in projects %}<option value="{{ p.pk }}" {% if g.project == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.code }} {{ p.name }}</option>{% endfor %}</select></div>
+  <div><label class="fl" for="f-status">Status</label><select class="form-select" id="f-status" name="status"><option value="">Any</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if g.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <button class="visually-hidden">Filter</button>
+</form>
+{% endif %}
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Person</th><th>Positions</th><th>Team of</th><th>Login</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for e in employees %}
+  <tr class="{% if not e.is_active %}text-muted{% endif %}">
+    <td>{% if user.is_firm_admin and e.user %}<a class="cell-main" href="{{ e.user.get_absolute_url }}">{{ e.name }}</a>{% else %}<span class="cell-main">{{ e.name }}</span>{% endif %}
+      <div class="cell-sub">{{ e.designation|default:e.get_team_role_display }}{% if e.phone %} · {{ e.phone }}{% endif %}{% if e.on_site %} · On-site{% endif %}{% if not e.is_active %} · Left{% endif %}</div></td>
+    <td>{% for p in e.positions.all %}<span class="badge text-bg-secondary me-1">{{ p.name }}</span>{% empty %}<span class="small text-muted">-</span>{% endfor %}</td>
+    <td>{{ e.team_owner }}</td>
+    <td>{% if e.user %}{% if e.user.is_active %}{% status "active" e.user.username %}{% else %}{% status "blocked" "Disabled" %}{% endif %}
+        {% elif e.on_site %}<span class="small text-muted">No login (on-site)</span>
+        {% elif e.pending_login_request %}{% status "pending" "Requested" %}
+        {% else %}<span class="small text-muted">No login</span>{% endif %}</td>
+    <td class="text-end text-nowrap">
+      <a class="btn btn-sm btn-secondary" href="{% url 'employee_edit' e.pk %}">Edit</a>
+      {% if user.is_firm_admin %}
+        {% if e.user %}
+        <form class="d-inline" method="post" action="{% url 'employee_login_toggle' e.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn btn-sm {% if e.user.is_active %}btn-outline-danger{% else %}btn-outline-primary{% endif %}">{% if e.user.is_active %}Disable login{% else %}Enable login{% endif %}</button></form>
+        {% elif not e.on_site %}<a class="btn btn-sm btn-outline-primary" href="{% url 'employee_create_login' e.pk %}">Create login</a>{% endif %}
+      {% elif not e.user and not e.on_site and not e.pending_login_request %}
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'employee_request_login' e.pk %}">Request login</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">No employees found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+</div>
+{% endblock %}
